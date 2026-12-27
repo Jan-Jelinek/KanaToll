@@ -1,7 +1,7 @@
 {
   "name": "kana-toll",
   "version": "0.1.0",
-  "description": "Earn your Twitter/X time by answering Japanese kana questions.",
+  "description": "Earn your scrolling time by answering Japanese kana questions.",
   "private": true,
   "type": "module",
   "scripts": {

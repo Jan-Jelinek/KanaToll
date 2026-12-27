@@ -1,6 +1,7 @@
 // All the rules, as pure functions. Nothing here knows about browsers, so it can be tested directly.
 import { isCorrect, KANA_BY_ID, ROW_BY_ID, ROWS, romajiOf, scriptOf, type Row } from './kana';
 import { DEFAULT_SETTINGS, PRESETS, type Settings } from './settings';
+import type { Site } from './sites';
 import type { Srs, StoredCard } from './srs';
 
 export const ROUND_SIZE = 5;
@@ -92,21 +93,36 @@ export const initialState = (now: number): State => ({
   followUp: null,
 });
 
-/** Starts a new day if one is due: the bank empties and an easier preset kicks in. */
+/** Brings data saved by an older version up to date. */
+export function restore(saved: Partial<State>, now: number): State {
+  const initial = initialState(now);
+  const settings = { ...initial.settings, ...saved.settings };
+  // The first version of the site list called the id "domain".
+  const sites = settings.sites.map(({ domain, ...site }: Site & { domain?: string }) => ({
+    ...site,
+    id: site.id ?? domain,
+  }));
+  return { ...initial, ...saved, settings: { ...settings, sites } };
+}
+
+/** Starts a new day if one is due: the bank empties, and easier settings kick in. */
 export function rollover(state: State, now: number): State {
   if (state.day.key === dayKey(now)) return state;
-  const { nextPreset } = state.settings;
+  const { settings } = state;
   return {
     ...state,
     day: newDay(now),
-    settings: nextPreset
-      ? { ...state.settings, preset: nextPreset, nextPreset: null }
-      : state.settings,
+    settings: {
+      ...settings,
+      preset: settings.nextPreset ?? settings.preset,
+      nextPreset: null,
+      sites: settings.sites.filter((site) => !site.leaving),
+    },
   };
 }
 
 /**
- * Called about once a second by every visible Twitter tab. Time is charged since the last
+ * Called about once a second by every visible tab on a locked site. Time is charged since the last
  * beat from any tab, so two windows side by side don't cost double.
  */
 export function beat(state: State, now: number, resume: boolean): State {

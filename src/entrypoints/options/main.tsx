@@ -1,21 +1,23 @@
 import '@/ui/theme.css';
 import './style.css';
-import { createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { render } from '@solidjs/web';
 import { canSelect, MIN_KANA, rowAccuracy } from '@/core/engine';
 import { ROWS, romajiOf, type Group, type Row, type Script } from '@/core/kana';
 import { send } from '@/core/messages';
 import { PRESETS, PRESET_ORDER, type Mode } from '@/core/settings';
+import { originsFor, parseSite, presetFor, PRESET_SITES, type Site } from '@/core/sites';
 import { rowName } from '@/ui/format';
 import { loadSaved, type Saved } from '@/ui/saved';
 
 await send('sync');
 const saved = await loadSaved();
 
-type TabId = Script | 'rules';
+type TabId = Script | 'sites' | 'rules';
 const TABS: [TabId, string][] = [
   ['hiragana', 'Hiragana'],
   ['katakana', 'Katakana'],
+  ['sites', 'Sites'],
   ['rules', 'Rules'],
 ];
 const GROUPS: [Group, string][] = [
@@ -32,6 +34,7 @@ const MODES: [Mode, string, string][] = [
 function Tabs(props: { saved: Saved; current: TabId; onSelect: (id: TabId) => void }) {
   const buttons: HTMLButtonElement[] = [];
   const count = (id: TabId) => {
+    if (id === 'sites') return props.saved.settings().sites.length;
     const rows = ROWS.filter((row) => row.script === id);
     const size = (list: Row[]) => list.reduce((sum, row) => sum + row.kana.length, 0);
     const selected = props.saved.settings().rows;
@@ -165,6 +168,167 @@ function Column(props: { row: Row; saved: Saved; checked: boolean; onToggle: () 
   );
 }
 
+/** Must be called directly from a click: browsers only allow the question then. */
+async function lockSite(id: string): Promise<boolean> {
+  const allowed = await browser.permissions.request({ origins: originsFor(id) });
+  if (allowed) await send('addSite', { id });
+  return allowed;
+}
+
+function Sites(props: { saved: Saved }) {
+  const sites = () => props.saved.settings().sites;
+  const siteFor = (id: string) => sites().find((site) => site.id === id);
+  const isOn = (id: string) => siteFor(id)?.leaving === false;
+  const custom = () => sites().filter((site) => !presetFor(site.id));
+  const [message, setMessage] = createSignal('');
+  let input!: HTMLInputElement;
+
+  // Access can be taken away in the browser's own settings, so check for it.
+  const [noAccess, setNoAccess] = createSignal<string[]>([]);
+  async function checkAccess(list: Site[]) {
+    const missing = await Promise.all(
+      list.map(async ({ id }) =>
+        (await browser.permissions.contains({ origins: originsFor(id) })) ? [] : [id],
+      ),
+    );
+    setNoAccess(missing.flat());
+  }
+  createEffect(sites, (list) => void checkAccess(list));
+  onSettled(() => {
+    const recheck = () => void checkAccess(sites());
+    browser.permissions.onAdded.addListener(recheck);
+    browser.permissions.onRemoved.addListener(recheck);
+    return () => {
+      browser.permissions.onAdded.removeListener(recheck);
+      browser.permissions.onRemoved.removeListener(recheck);
+    };
+  });
+
+  async function toggle(box: HTMLInputElement, id: string) {
+    if (!box.checked) await send('removeSite', { id });
+    else if (!(await lockSite(id))) box.checked = false;
+  }
+
+  async function add(event: SubmitEvent) {
+    event.preventDefault();
+    const id = parseSite(input.value);
+    if (!id) return setMessage('That doesn’t look like a web address. Try example.com.');
+    if (isOn(id)) return setMessage(`${id} is already on your list.`);
+    if (!(await lockSite(id))) {
+      return setMessage(`${id} wasn’t added, because your browser needs your permission first.`);
+    }
+    input.value = '';
+    setMessage('');
+  }
+
+  const Status = (status: { site: Site | undefined }) => (
+    <Show when={status.site}>
+      {(site) => (
+        <Show
+          when={site().leaving}
+          fallback={
+            <Show when={noAccess().includes(site().id)}>
+              <span class="status">
+                Not working without access.{' '}
+                <button class="link" onClick={() => lockSite(site().id)}>
+                  Allow access
+                </button>
+              </span>
+            </Show>
+          }
+        >
+          <span class="status">Stays locked until 4am</span>
+        </Show>
+      )}
+    </Show>
+  );
+
+  return (
+    <>
+      <p>
+        These sites stay locked until you earn time, and they all share the same minutes. Your
+        browser asks for access the first time you add one.
+      </p>
+      <p>
+        Adding a site applies now. Removing one waits for the next day, unless you added it today.
+      </p>
+      <div class="sites">
+        <section>
+          <h2>Popular sites</h2>
+          <ul>
+            <For each={PRESET_SITES}>
+              {(preset) => {
+                const isIncluded = () => preset.partOf !== undefined && isOn(preset.partOf);
+                return (
+                  <li>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={isIncluded() || isOn(preset.id)}
+                        disabled={isIncluded()}
+                        onChange={(event) => toggle(event.currentTarget, preset.id)}
+                      />
+                      {preset.name}
+                    </label>
+                    <Show
+                      when={isIncluded()}
+                      fallback={<Status site={siteFor(preset.id)} />}
+                    >
+                      <span class="status">Included with {presetFor(preset.partOf!)!.name}</span>
+                    </Show>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
+        </section>
+        <section>
+          <h2>Your own</h2>
+          <form onSubmit={add}>
+            <input
+              ref={input}
+              type="text"
+              inputmode="url"
+              aria-label="Site address"
+              placeholder="example.com"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck={false}
+            />
+            <button class="primary" type="submit">
+              Add site
+            </button>
+          </form>
+          <p class="message" role="status">
+            {message()}
+          </p>
+          <ul>
+            <For each={custom()} keyed={(site) => site.id}>
+              {(site) => (
+                <li>
+                  <span class="domain">{site().id}</span>
+                  <Status site={site()} />
+                  <button
+                    class="link"
+                    aria-label={`${site().leaving ? 'Keep' : 'Remove'} ${site().id}`}
+                    onClick={() =>
+                      site().leaving
+                        ? lockSite(site().id)
+                        : send('removeSite', { id: site().id })
+                    }
+                  >
+                    {site().leaving ? 'Keep' : 'Remove'}
+                  </button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}
+
 function Rules(props: { saved: Saved }) {
   const settings = () => props.saved.settings();
   return (
@@ -243,7 +407,13 @@ function Options(props: { saved: Saved }) {
       <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab()}`}>
         <Show when={tab()} keyed>
           {(id) =>
-            id === 'rules' ? <Rules saved={props.saved} /> : <Charts saved={props.saved} script={id} />
+            id === 'rules' ? (
+              <Rules saved={props.saved} />
+            ) : id === 'sites' ? (
+              <Sites saved={props.saved} />
+            ) : (
+              <Charts saved={props.saved} script={id} />
+            )
           }
         </Show>
       </div>

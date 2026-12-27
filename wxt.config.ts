@@ -7,8 +7,13 @@ export default defineConfig({
   vite: () => ({ plugins: [solid()] }),
   manifest: ({ browser }) => ({
     name: 'Kana Toll',
-    description: 'Earn your Twitter/X time by answering Japanese kana questions.',
-    permissions: ['storage'],
+    description: 'Earn your scrolling time by answering Japanese kana questions.',
+    permissions: ['storage', 'scripting'],
+    // On by default. Every other site is requested when it gets added in the settings.
+    host_permissions: ['*://*.x.com/*', '*://*.twitter.com/*'],
+    ...(browser === 'firefox'
+      ? { optional_permissions: ['*://*/*'] }
+      : { optional_host_permissions: ['*://*/*'] }),
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {

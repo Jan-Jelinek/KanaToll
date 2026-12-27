@@ -1,18 +1,24 @@
+import { dropAccess, runLockOn } from '@/background/lock-script';
 import * as engine from '@/core/engine';
 import type { Request } from '@/core/messages';
 import { choosePreset } from '@/core/settings';
+import { addSite, removeSite } from '@/core/sites';
 import { createSrs } from '@/core/srs';
 
 /** The only place that changes saved data, one request at a time, so tabs can't race each other. */
 export default defineBackground(() => {
   const ready = Promise.all([load(), createSrs()]).then(([state, srs]) => ({ state, srs }));
-  let queue: Promise<unknown> = ready;
+  // Browsers forget registered scripts when the extension updates, so check on every start.
+  let queue: Promise<unknown> = ready
+    .then(({ state }) => runLockOn(state.settings.sites))
+    .catch((error) => console.error('Kana Toll:', error));
 
   async function handle(request: Request) {
     const context = await ready;
     const now = Date.now();
     const before = context.state;
     let state = engine.rollover(before, now);
+    const fresh = Object.keys(state.cards).length === 0;
     let response: unknown;
 
     switch (request.type) {
@@ -45,14 +51,28 @@ export default defineBackground(() => {
         state = engine.changeStudy(state, request.data);
         break;
       case 'setPreset': {
-        const fresh = Object.keys(state.cards).length === 0;
         state = { ...state, settings: choosePreset(state.settings, request.data.preset, fresh) };
+        break;
+      }
+      case 'addSite':
+      case 'removeSite': {
+        const { id } = request.data;
+        const { sites } = state.settings;
+        const next =
+          request.type === 'addSite'
+            ? addSite(sites, id, state.day.key)
+            : removeSite(sites, id, state.day.key, fresh);
+        state = { ...state, settings: { ...state.settings, sites: next } };
         break;
       }
     }
 
     await save(before, state);
     context.state = state;
+    if (state.settings.sites !== before.settings.sites) {
+      await runLockOn(state.settings.sites);
+      await dropAccess(before.settings.sites, state.settings.sites);
+    }
     return response ?? { balanceMs: state.day.balanceMs };
   }
 
@@ -68,9 +88,9 @@ export default defineBackground(() => {
 });
 
 async function load(): Promise<engine.State> {
-  const initial = engine.initialState(Date.now());
-  const saved = await browser.storage.local.get(Object.keys(initial));
-  return { ...initial, ...saved };
+  const now = Date.now();
+  const keys = Object.keys(engine.initialState(now)) as (keyof engine.State)[];
+  return engine.restore(await browser.storage.local.get<Partial<engine.State>>(keys), now);
 }
 
 async function save(before: engine.State, after: engine.State) {

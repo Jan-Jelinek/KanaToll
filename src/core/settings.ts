@@ -1,3 +1,5 @@
+import type { Site } from './sites';
+
 export type Mode = 'choice' | 'typed' | 'mixed';
 export type PresetId = 'chill' | 'normal' | 'brutal';
 
@@ -26,6 +28,8 @@ export interface Settings {
   preset: PresetId;
   /** An easier preset waiting for the next day to start. */
   nextPreset: PresetId | null;
+  /** Where scrolling costs time. */
+  sites: Site[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'mixed',
   preset: 'normal',
   nextPreset: null,
+  sites: [{ id: 'x.com', addedOn: '', leaving: false }],
 };
 
 /** Harder applies now. Easier waits until tomorrow, unless nothing has been answered yet. */

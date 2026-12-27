@@ -13,7 +13,9 @@
 .overlay {
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
   padding: 24px;
   overflow: auto;
   background: color-mix(in srgb, var(--page) 88%, transparent);
@@ -21,7 +23,7 @@
 }
 
 .quiz {
-  width: min(380px, 100%);
+  width: min(380px, 100vw - 48px);
   display: grid;
   justify-items: center;
   gap: 16px;
@@ -293,10 +295,10 @@ input::placeholder {
   gap: 10px;
 }
 
+/* Kept above the middle, where Shorts has its up and down buttons. */
 .timer {
   right: 0;
-  top: 50%;
-  translate: 0 -50%;
+  top: 25%;
   display: grid;
   gap: 2px;
   padding: 8px 10px;

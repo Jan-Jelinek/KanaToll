@@ -1,30 +1,25 @@
-import '@/ui/theme.css';
-import './style.css';
 import { createSignal, Show } from 'solid-js';
 import { render } from '@solidjs/web';
 import { MINUTE } from '@/core/engine';
-import { OPEN_QUIZ, send } from '@/core/messages';
+import { OPEN_QUIZ, PING, send } from '@/core/messages';
+import { presetFor, sitesLocking } from '@/core/sites';
 import { timeLeft } from '@/ui/format';
 import { Quiz } from '@/ui/Quiz';
 import { loadSaved } from '@/ui/saved';
+import theme from '@/ui/theme.css?inline';
+import styles from './style.css?inline';
 
 /** Time to finish a half-written post after the clock hits zero. */
 const DRAFT_GRACE = 2 * MINUTE;
-/** Signing in, including "Sign in with X" for other sites, is never locked. */
-const EXEMPT_PATH = /^\/(login|logout|account|oauth|i\/flow|i\/oauth2)(\/|$)/;
+/** Signing in, including "Sign in with ..." for other sites, is never locked. */
+const SIGN_IN_PATH =
+  /^\/(log-?in(\.php)?|log-?out|sign-?in|sign-?up|register|accounts?|auth|sso|oauth2?|authorize|checkpoint|recover|i\/flow|i\/oauth2|api\/v1\/authorize|(v[\d.]+\/)?dialog)(\/|$)/i;
 const SCROLL_KEYS = [' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'];
 
 export default defineContentScript({
-  matches: [
-    '*://x.com/*',
-    '*://www.x.com/*',
-    '*://mobile.x.com/*',
-    '*://twitter.com/*',
-    '*://www.twitter.com/*',
-    '*://mobile.twitter.com/*',
-  ],
-  runAt: 'document_start',
-  cssInjectionMode: 'ui',
+  // The background script decides where this runs, based on the settings.
+  registration: 'runtime',
+  noScriptStartedPostMessage: true,
 
   async main(ctx) {
     // Plain variables drive the logic. The signals mirror them for the UI.
@@ -34,23 +29,40 @@ export default defineContentScript({
     let graceEndsAt: number | null = null;
     let host: HTMLElement | undefined;
     const [locked, setLocked] = createSignal(false);
-    const [exempt, setExempt] = createSignal(EXEMPT_PATH.test(location.pathname));
     const [finishing, setFinishing] = createSignal(false);
 
-    const isExempt = () => EXEMPT_PATH.test(location.pathname);
-    const isBlocking = () => isLocked && !isExempt();
-
-    // Registered before anything async, so these run ahead of Twitter's own listeners.
-    guardPage(ctx, isBlocking, () => host);
+    // Registered before anything async, so these run ahead of the site's own listeners.
+    guardPage(
+      ctx,
+      () => isLocked,
+      () => host,
+    );
 
     const saved = await loadSaved();
+    const lockedBy = () =>
+      SIGN_IN_PATH.test(location.pathname)
+        ? []
+        : sitesLocking(location.hostname, location.pathname, saved.settings().sites);
+    let isFree = lockedBy().length === 0;
+    const [free, setFree] = createSignal(isFree);
+    /** What to call the locked part, when the rest of the site is open. */
+    const [part, setPart] = createSignal<string | undefined>(undefined);
+
+    /** The address or the list can change at any time, without the page loading again. */
+    function updatePlace() {
+      const sites = lockedBy();
+      const presets = sites.map((site) => presetFor(site.id));
+      setPart(presets.every((preset) => preset?.path) ? presets[0]?.name : undefined);
+      isFree = sites.length === 0;
+      setFree(isFree);
+      if (isFree && isLocked) unlock();
+    }
 
     function lock() {
       isLocked = true;
       graceEndsAt = null;
       setFinishing(false);
       setLocked(true);
-      if (isExempt()) return;
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
       document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((el) => el.pause());
@@ -74,14 +86,14 @@ export default defineContentScript({
       if (ticking) return;
       ticking = true;
       try {
-        setExempt(isExempt());
-        if (document.hidden || isLocked || isExempt()) {
+        updatePlace();
+        if (document.hidden || isLocked || isFree) {
           wasSpending = false;
           return;
         }
         const reply = await send('beat', { resume: !wasSpending });
         wasSpending = true;
-        if (!reply || isLocked) return;
+        if (!reply || isLocked || lockedBy().length === 0) return;
         if (reply.balanceMs > 0) {
           graceEndsAt = null;
           setFinishing(false);
@@ -103,10 +115,11 @@ export default defineContentScript({
       position: 'inline',
       anchor: 'html',
       append: 'last',
+      css: theme + styles,
       onMount: (container) =>
         render(
           () => (
-            <Show when={!exempt()}>
+            <Show when={!free()}>
               <Show
                 when={locked()}
                 fallback={
@@ -119,6 +132,11 @@ export default defineContentScript({
               >
                 <div class="overlay" role="dialog" aria-modal="true" aria-label="Kana Toll">
                   <Quiz saved={saved} onBusy={(busy) => (isBusy = busy)} onClose={unlock} />
+                  <Show when={part()}>
+                    <a class="link" href="/">
+                      Leave {part()}
+                    </a>
+                  </Show>
                 </div>
               </Show>
             </Show>
@@ -127,17 +145,22 @@ export default defineContentScript({
         ),
       onRemove: (dispose) => dispose?.(),
     });
+    // A newer copy of this script may have started while this one was loading. It takes over.
+    if (ctx.isInvalid) return;
     ui.mount();
     host = ui.shadowHost;
-    // The quiz handles its own keys. Without this, typing "n" would also open Twitter's composer.
+    // The quiz handles its own keys. Without this, typing "n" would also open a new post on Twitter.
     for (const type of ['keydown', 'keypress', 'keyup'] as const) {
       host.addEventListener(type, (event) => event.stopPropagation());
     }
 
+    updatePlace();
     const { balanceMs } = await send('sync');
-    if (balanceMs <= 0) lock();
+    if (balanceMs <= 0 && !isFree) lock();
 
     ctx.setInterval(tick, 1000);
+    // This fires just before the address changes, hence the short wait.
+    ctx.addEventListener(window, 'wxt:locationchange', () => void ctx.setTimeout(tick, 50));
     ctx.addEventListener(document, 'visibilitychange', async () => {
       if (document.hidden) {
         tick();
@@ -147,9 +170,9 @@ export default defineContentScript({
       }
     });
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message?.type !== OPEN_QUIZ) return;
-      lock();
-      sendResponse(true);
+      if (ctx.isInvalid || (message?.type !== OPEN_QUIZ && message?.type !== PING)) return;
+      if (message.type === OPEN_QUIZ && !isFree) lock();
+      sendResponse(message.type === PING || !isFree);
     });
   },
 });
@@ -175,7 +198,8 @@ function Timer(props: { balanceMs: number; finishing: boolean; onOpen: () => voi
 }
 
 function isWriting(): boolean {
-  const el = document.activeElement;
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; // Reddit's composer
   if (el instanceof HTMLTextAreaElement) return el.value.trim() !== '';
   return el instanceof HTMLElement && el.isContentEditable && el.innerText.trim() !== '';
 }
@@ -210,7 +234,7 @@ function guardPage(
     if (!onQuiz(event) || !canScroll) event.preventDefault();
     event.stopImmediatePropagation();
   });
-  // An open Twitter dialog pulls focus back to itself, which would make the quiz untypable.
+  // An open dialog on the page can pull focus back to itself, which would make the quiz untypable.
   listen(['focus', 'focusin', 'blur', 'focusout'], (event: FocusEvent) => {
     if (onQuiz(event) || event.relatedTarget === getHost()) event.stopImmediatePropagation();
   });
