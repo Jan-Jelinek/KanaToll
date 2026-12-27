@@ -1,0 +1,318 @@
+* {
+  box-sizing: border-box;
+}
+
+.overlay,
+.timer {
+  position: fixed;
+  z-index: 2147483647;
+  font-family: var(--text);
+  color: var(--ink);
+}
+
+.overlay {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: blur(28px);
+}
+
+.quiz {
+  width: min(380px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.question {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+h1,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.eyebrow {
+  font-weight: 600;
+}
+
+.earned {
+  font-size: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A square of kana practice paper, with its dashed centre lines. */
+.tile {
+  position: relative;
+  width: 208px;
+  height: 208px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--guide);
+  background:
+    repeating-linear-gradient(90deg, var(--guide) 0 6px, transparent 6px 12px) center / 100% 1px
+      no-repeat,
+    repeating-linear-gradient(0deg, var(--guide) 0 6px, transparent 6px 12px) center / 1px 100%
+      no-repeat,
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--kana);
+  font-size: 136px;
+  line-height: 1;
+  user-select: none;
+}
+
+.tile.pair {
+  font-size: 88px;
+}
+
+.maru {
+  position: absolute;
+  inset: 4px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.maru path {
+  stroke-dasharray: 300;
+  animation: draw 320ms ease-out;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 300;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maru path {
+    animation: none;
+  }
+}
+
+.reading {
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.verdict {
+  min-height: 24px;
+}
+
+.miss {
+  color: var(--red);
+}
+
+.progress {
+  display: flex;
+  gap: 6px;
+}
+
+.progress span {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--guide);
+  background: var(--paper);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.progress .right {
+  color: var(--red);
+}
+
+.progress .wrong {
+  color: var(--soft);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Only focused so that number keys work. It isn't a control. */
+.question:focus-visible {
+  outline: none;
+}
+
+.primary,
+.secondary {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.primary {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+
+.secondary {
+  background: var(--paper);
+  color: var(--blue);
+}
+
+.link {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.options button {
+  position: relative;
+  min-height: 60px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.options button:hover {
+  border-color: var(--blue);
+}
+
+.options .right {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--on-blue);
+}
+
+.options .wrong {
+  color: var(--red);
+  text-decoration: line-through;
+}
+
+kbd {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  font: 13px var(--text);
+  opacity: 0.6;
+}
+
+form {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 20px;
+}
+
+input::placeholder {
+  color: var(--soft);
+}
+
+.missed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  list-style: none;
+}
+
+.missed li {
+  padding: 4px 12px;
+  border: 1px solid var(--guide);
+  background: var(--paper);
+}
+
+.missed span {
+  font-family: var(--kana);
+  font-size: 22px;
+}
+
+.actions {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+
+.timer {
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer.low {
+  max-width: 120px;
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--on-blue);
+  font-size: 15px;
+}
