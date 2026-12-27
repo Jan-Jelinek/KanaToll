@@ -1,7 +1,6 @@
 import { dropAccess, runLockOn } from '@/background/lock-script';
 import * as engine from '@/core/engine';
 import type { Request } from '@/core/messages';
-import { choosePreset } from '@/core/settings';
 import { addSite, removeSite } from '@/core/sites';
 import { createSrs } from '@/core/srs';
 
@@ -31,9 +30,6 @@ export default defineBackground(() => {
         state = engine.startRound(state, now, Math.random);
         response = { round: state.round };
         break;
-      case 'finishIntro':
-        state = engine.finishIntro(state);
-        break;
       case 'answer': {
         const { roundId, index, value } = request.data;
         // Another tab may have answered this one already.
@@ -46,14 +42,23 @@ export default defineBackground(() => {
         response = { stale: false, correct: result.correct, summary: result.summary };
         break;
       }
-      case 'setRows':
-      case 'setMode':
-        state = engine.changeStudy(state, request.data);
+      case 'useSkip':
+        response = { used: engine.canSkip(state) };
+        state = engine.useSkip(state);
         break;
-      case 'setPreset': {
-        state = { ...state, settings: choosePreset(state.settings, request.data.preset, fresh) };
+      case 'resetBank':
+        state = engine.resetBank(state);
         break;
-      }
+      case 'resetSkip':
+        state = engine.resetSkip(state);
+        break;
+      case 'openSettings':
+        // The lock screen runs inside the website, which isn't allowed to do this itself.
+        await browser.runtime.openOptionsPage();
+        break;
+      case 'changeSettings':
+        state = { ...state, settings: { ...state.settings, ...request.data } };
+        break;
       case 'addSite':
       case 'removeSite': {
         const { id } = request.data;

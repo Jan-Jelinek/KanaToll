@@ -1,7 +1,7 @@
 import { createSignal, type Accessor } from 'solid-js';
 import { initialState, restore, type State } from '@/core/engine';
 
-export type Saved = { [K in keyof State]: Accessor<State[K]> };
+export type Saved = { [K in Exclude<keyof State, 'round'>]: Accessor<State[K]> };
 
 /** Live, read-only signals for the saved data. Changes go through send(). */
 export async function loadSaved(): Promise<Saved> {
@@ -21,7 +21,5 @@ export async function loadSaved(): Promise<Saved> {
     settings: signal('settings'),
     day: signal('day'),
     cards: signal('cards'),
-    round: signal('round'),
-    followUp: signal('followUp'),
   };
 }

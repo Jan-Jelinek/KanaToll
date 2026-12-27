@@ -3,6 +3,9 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   srcDir: 'src',
+  // Makes every PNG size from the one SVG, because Chrome doesn't accept SVG icons.
+  modules: ['@wxt-dev/auto-icons'],
+  autoIcons: { baseIconPath: 'assets/icon.svg' },
   // WXT's own Solid module still targets Solid 1.x, so use Solid's plugin directly.
   vite: () => ({ plugins: [solid()] }),
   manifest: ({ browser }) => ({

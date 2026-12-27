@@ -87,8 +87,8 @@ describe('changing the list', () => {
   });
   it('gives settings saved by the first version the default site', () => {
     const { sites, ...old } = initialState(NOON).settings;
-    const state = restore({ settings: { ...old, mode: 'typed' } as never }, NOON);
-    expect(state.settings).toMatchObject({ mode: 'typed', sites });
+    const state = restore({ settings: { ...old, choiceCount: 3 } as never }, NOON);
+    expect(state.settings).toMatchObject({ choiceCount: 3, sites });
   });
   it('keeps sites saved before ids were called ids', () => {
     const old = { sites: [{ domain: 'reddit.com', addedOn: 'earlier', leaving: true }] };

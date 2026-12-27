@@ -2,43 +2,58 @@ import '@/ui/theme.css';
 import './style.css';
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { render } from '@solidjs/web';
-import { canSelect, MIN_KANA, rowAccuracy } from '@/core/engine';
+import {
+  canStudy,
+  hasQuestions,
+  MIN_KANA,
+  perfectRound,
+  rowAccuracy,
+  SKIP_MINUTES,
+} from '@/core/engine';
 import { ROWS, romajiOf, type Group, type Row, type Script } from '@/core/kana';
 import { send } from '@/core/messages';
-import { PRESETS, PRESET_ORDER, type Mode } from '@/core/settings';
+import { MAX_CAP, MAX_POINTS, MAX_QUESTIONS, PRESETS, type Scoring } from '@/core/settings';
 import { originsFor, parseSite, presetFor, PRESET_SITES, type Site } from '@/core/sites';
-import { rowName } from '@/ui/format';
+import { minutes, rowName, selectedCount, timeLeft } from '@/ui/format';
 import { loadSaved, type Saved } from '@/ui/saved';
 
 await send('sync');
 const saved = await loadSaved();
 
-type TabId = Script | 'sites' | 'rules';
+type TabId = Script | 'sites' | 'configuration';
 const TABS: [TabId, string][] = [
   ['hiragana', 'Hiragana'],
   ['katakana', 'Katakana'],
   ['sites', 'Sites'],
-  ['rules', 'Rules'],
+  ['configuration', 'Configuration'],
 ];
 const GROUPS: [Group, string][] = [
   ['basic', 'Basic'],
   ['dakuten', 'Voiced (が, ぱ)'],
   ['combo', 'Combinations'],
 ];
-const MODES: [Mode, string, string][] = [
-  ['choice', 'Multiple choice', 'Pick from four. Worth a little less.'],
-  ['typed', 'Typed', 'Type the reading in romaji.'],
-  ['mixed', 'Mixed', 'A multiple choice round, then a typed round on the same characters.'],
+const COUNTS: ['choiceCount' | 'typedCount', string][] = [
+  ['choiceCount', 'Multiple choice questions'],
+  ['typedCount', 'Typed questions'],
+];
+const SCORES: [keyof Scoring, string, number][] = [
+  ['choiceRight', 'Minutes added per correct multiple choice question', MAX_POINTS],
+  ['choiceWrong', 'Minutes deducted per wrong multiple choice question', MAX_POINTS],
+  ['typedRight', 'Minutes added per correct typed question', MAX_POINTS],
+  ['typedWrong', 'Minutes deducted per wrong typed question', MAX_POINTS],
+  ['cap', 'Max minutes saved', MAX_CAP],
+];
+const PRESET_BUTTONS: [keyof typeof PRESETS, string][] = [
+  ['casual', 'Casual preset'],
+  ['regular', 'Regular preset'],
+  ['hard', 'Hard preset'],
 ];
 
 function Tabs(props: { saved: Saved; current: TabId; onSelect: (id: TabId) => void }) {
   const buttons: HTMLButtonElement[] = [];
   const count = (id: TabId) => {
     if (id === 'sites') return props.saved.settings().sites.length;
-    const rows = ROWS.filter((row) => row.script === id);
-    const size = (list: Row[]) => list.reduce((sum, row) => sum + row.kana.length, 0);
-    const selected = props.saved.settings().rows;
-    return `${size(rows.filter((row) => selected.includes(row.id)))}/${size(rows)}`;
+    return id === 'configuration' ? '' : selectedCount(id, props.saved.settings().rows);
   };
   function onKeyDown(event: KeyboardEvent) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -63,7 +78,7 @@ function Tabs(props: { saved: Saved; current: TabId; onSelect: (id: TabId) => vo
             onClick={() => props.onSelect(id)}
           >
             {name}
-            <Show when={id !== 'rules'}>
+            <Show when={id !== 'configuration'}>
               <span class="count">{count(id)}</span>
             </Show>
           </button>
@@ -77,13 +92,24 @@ function Charts(props: { saved: Saved; script: Script }) {
   const selected = () => props.saved.settings().rows;
   // Kept in teaching order, because new characters are introduced in this order.
   const save = (rows: string[]) =>
-    send('setRows', { rows: ROWS.map((row) => row.id).filter((id) => rows.includes(id)) });
+    send('changeSettings', { rows: ROWS.map((row) => row.id).filter((id) => rows.includes(id)) });
   const toggle = (id: string) =>
     save(selected().includes(id) ? selected().filter((r) => r !== id) : [...selected(), id]);
 
   return (
     <>
-      <p>Pick the columns you want to be quizzed on. Percentages show your recent accuracy.</p>
+      <p role="status">
+        <Show
+          when={canStudy(selected())}
+          fallback={
+            <span class="notice">
+              Select at least {MIN_KANA} characters, hiragana or katakana, to start a round.
+            </span>
+          }
+        >
+          Pick the columns you want to be quizzed on. Percentages show your recent accuracy.
+        </Show>
+      </p>
       <div class="charts">
         <For each={GROUPS}>
           {([group, groupName]) => {
@@ -98,11 +124,13 @@ function Charts(props: { saved: Saved; script: Script }) {
                 <button
                   class="link"
                   aria-label={`${allOn() ? 'Clear' : 'Select all'} ${groupName}`}
-                  disabled={allOn() && !canSelect(rest())}
                   onClick={() => save(allOn() ? rest() : [...rest(), ...ids()])}
                 >
                   {allOn() ? 'Clear' : 'Select all'}
                 </button>
+                <Show when={group === 'basic'}>
+                  <span class="direction">← Start right to left</span>
+                </Show>
                 <div class="chart">
                   <For each={rows()}>
                     {(row) => (
@@ -133,14 +161,8 @@ function lineOf(row: Row, index: number): number {
 
 function Column(props: { row: Row; saved: Saved; checked: boolean; onToggle: () => void }) {
   const accuracy = () => rowAccuracy(props.row, props.saved.cards());
-  const isNeeded = () =>
-    props.checked &&
-    !canSelect(props.saved.settings().rows.filter((id) => id !== props.row.id));
   return (
-    <label
-      class="column"
-      title={isNeeded() ? `Keep at least ${MIN_KANA} characters selected` : undefined}
-    >
+    <label class="column">
       <For each={props.row.kana}>
         {(kana, i) => (
           <span class="cell" style={{ 'grid-row': lineOf(props.row, i()) }}>
@@ -156,7 +178,6 @@ function Column(props: { row: Row; saved: Saved; checked: boolean; onToggle: () 
           type="checkbox"
           aria-label={`${rowName(props.row)}: ${props.row.kana.map((k) => k.id).join(' ')}`}
           checked={props.checked}
-          disabled={isNeeded()}
           onChange={() => props.onToggle()}
         />
         {rowName(props.row)}
@@ -329,64 +350,164 @@ function Sites(props: { saved: Saved }) {
   );
 }
 
-function Rules(props: { saved: Saved }) {
+/** Saves when you're done typing, so 15 doesn't count as 1 on the way. */
+function NumberRow(props: {
+  label: string;
+  value: number;
+  min?: number;
+  max: number;
+  onSave: (value: number) => void;
+}) {
+  function save(input: HTMLInputElement) {
+    const typed = input.value === '' ? props.value : Math.round(Number(input.value));
+    const value = Math.min(props.max, Math.max(props.min ?? 0, typed));
+    input.value = String(value);
+    if (value !== props.value) props.onSave(value);
+  }
+  return (
+    <li>
+      <label>
+        <input
+          class="number"
+          type="number"
+          min={props.min ?? 0}
+          max={props.max}
+          value={props.value}
+          onChange={(event) => save(event.currentTarget)}
+        />
+        {props.label}
+      </label>
+    </li>
+  );
+}
+
+function Configuration(props: { saved: Saved }) {
   const settings = () => props.saved.settings();
+  const day = () => props.saved.day();
+  const scoring = () => settings().scoring;
+  const isOn = (preset: Scoring) => SCORES.every(([key]) => preset[key] === scoring()[key]);
   return (
     <>
       <section>
-        <h2>How to answer</h2>
-        <div class="cards">
-          <For each={MODES}>
-            {([mode, name, description]) => (
-              <label class="card">
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={settings().mode === mode}
-                  onChange={() => send('setMode', { mode })}
-                />
-                <strong>{name}</strong>
-                <span>{description}</span>
-              </label>
+        <h2>Questions per round</h2>
+        <ul>
+          <For each={COUNTS}>
+            {([key, label]) => (
+              <NumberRow
+                label={label}
+                value={settings()[key]}
+                max={MAX_QUESTIONS}
+                onSave={(value) => send('changeSettings', { [key]: value })}
+              />
+            )}
+          </For>
+        </ul>
+        <p role="status">
+          <Show
+            when={hasQuestions(settings())}
+            fallback={<span class="notice">Add at least one question to start a round.</span>}
+          >
+            A perfect round earns {minutes(perfectRound(settings()))}.
+          </Show>
+        </p>
+      </section>
+
+      <section>
+        <h2>Scoring</h2>
+        <ul>
+          <For each={SCORES}>
+            {([key, label, max]) => (
+              <NumberRow
+                label={label}
+                value={scoring()[key]}
+                min={key === 'cap' ? 1 : 0}
+                max={max}
+                onSave={(value) =>
+                  send('changeSettings', { scoring: { ...scoring(), [key]: value } })
+                }
+              />
+            )}
+          </For>
+        </ul>
+        <div class="presets">
+          <For each={PRESET_BUTTONS}>
+            {([id, name]) => (
+              <button
+                class="secondary"
+                aria-pressed={isOn(PRESETS[id]) ? 'true' : 'false'}
+                onClick={() => send('changeSettings', { scoring: PRESETS[id] })}
+              >
+                {name}
+              </button>
             )}
           </For>
         </div>
       </section>
 
       <section>
-        <h2>Difficulty</h2>
-        <p>Going harder applies now. Going easier waits for the next day, which starts at 4am.</p>
-        <div class="cards">
-          <For each={PRESET_ORDER}>
-            {(id) => {
-              const preset = PRESETS[id];
-              return (
-                <label class="card">
-                  <input
-                    type="radio"
-                    name="preset"
-                    checked={(settings().nextPreset ?? settings().preset) === id}
-                    onChange={() => send('setPreset', { preset: id })}
-                  />
-                  <strong>{preset.label}</strong>
-                  <span>
-                    Perfect round: {preset.choice} min multiple choice, {preset.typed} min typed
-                  </span>
-                  <span>Each miss: −{preset.penalty} min</span>
-                  <span>Save up to {preset.cap} min</span>
-                </label>
-              );
-            }}
-          </For>
-        </div>
-        <Show when={settings().nextPreset}>
-          {(next) => (
-            <p class="notice" role="status">
-              {PRESETS[next()].label} starts at 4am. You’re on {PRESETS[settings().preset].label}{' '}
-              until then.
-            </p>
-          )}
-        </Show>
+        <h2>Options</h2>
+        <ul>
+          <li>
+            <label>
+              <input
+                type="checkbox"
+                checked={settings().dailySkip}
+                onChange={(event) =>
+                  send('changeSettings', { dailySkip: event.currentTarget.checked })
+                }
+              />
+              Enable daily free {SKIP_MINUTES} min skip
+            </label>
+            <Show when={settings().dailySkip && settings().scoring.cap < SKIP_MINUTES}>
+              <span class="status">Needs max minutes saved of {SKIP_MINUTES} or more</span>
+            </Show>
+          </li>
+          <li>
+            <label>
+              <input
+                type="checkbox"
+                checked={settings().skipAnimations}
+                onChange={(event) =>
+                  send('changeSettings', { skipAnimations: event.currentTarget.checked })
+                }
+              />
+              Skip animations
+            </label>
+            <span class="status">No red circle, no “Just this once”</span>
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Today</h2>
+        <ul>
+          <li>
+            <strong>Banked time</strong>
+            <span class="status">
+              {day().balanceMs === 0 ? 'None' : timeLeft(day().balanceMs)}
+            </span>
+            <button
+              class="secondary"
+              disabled={day().balanceMs === 0}
+              onClick={() => send('resetBank')}
+            >
+              Reset banked time
+            </button>
+          </li>
+          <li>
+            <strong>Free {SKIP_MINUTES} min skip</strong>
+            <span class="status">
+              {!settings().dailySkip ? 'Turned off' : day().skipUsed ? 'Used today' : 'Not used yet'}
+            </span>
+            <button
+              class="secondary"
+              disabled={!day().skipUsed}
+              onClick={() => send('resetSkip')}
+            >
+              Reset free skip
+            </button>
+          </li>
+        </ul>
       </section>
     </>
   );
@@ -407,8 +528,8 @@ function Options(props: { saved: Saved }) {
       <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab()}`}>
         <Show when={tab()} keyed>
           {(id) =>
-            id === 'rules' ? (
-              <Rules saved={props.saved} />
+            id === 'configuration' ? (
+              <Configuration saved={props.saved} />
             ) : id === 'sites' ? (
               <Sites saved={props.saved} />
             ) : (

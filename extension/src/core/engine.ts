@@ -1,22 +1,24 @@
 // All the rules, as pure functions. Nothing here knows about browsers, so it can be tested directly.
 import { isCorrect, KANA_BY_ID, ROW_BY_ID, ROWS, romajiOf, scriptOf, type Row } from './kana';
-import { DEFAULT_SETTINGS, PRESETS, type Settings } from './settings';
+import { DEFAULT_SETTINGS, updateSettings, type Scoring, type Settings } from './settings';
 import type { Site } from './sites';
 import type { Srs, StoredCard } from './srs';
 
-export const ROUND_SIZE = 5;
 export const MINUTE = 60_000;
 /** Fewer than this and a round is the same question over and over. */
 export const MIN_KANA = 3;
+/** The free skip, once a day. */
+export const SKIP_MINUTES = 15;
 /** A longer silence than this means nobody was scrolling (sleep, crash), so it is free. */
 const MAX_GAP = 5_000;
 /** Days start at 4am, so midnight doesn't cut off a late session. */
 const DAY_START_HOURS = 4;
 /** How many unseen characters a round may introduce once there is something to review. */
 const NEW_PER_ROUND = 2;
+/** And when there isn't, however long the round is. */
+const MAX_NEW = 5;
 const RECENT = 5;
 
-export type RoundKind = 'choice' | 'typed';
 export type Rng = () => number;
 
 export interface CardRecord {
@@ -33,7 +35,6 @@ export interface Question {
 
 export interface Round {
   id: string;
-  kind: RoundKind;
   questions: Question[];
   /** Characters to teach before the first question. */
   intro: string[];
@@ -48,20 +49,20 @@ export interface Day {
   earnedMs: number;
   answered: number;
   correct: number;
+  skipUsed: boolean;
 }
 
 export interface State {
   settings: Settings;
   day: Day;
   cards: Record<string, CardRecord>;
+  /** Only saved because browsers can shut the background script down between two answers. */
   round: Round | null;
-  /** In mixed mode, the characters waiting for their typed round. */
-  followUp: string[] | null;
 }
 
 export interface Summary {
-  kind: RoundKind;
   correct: number;
+  total: number;
   /** What the round was worth. */
   earnedMs: number;
   /** What fit under the cap. */
@@ -83,6 +84,7 @@ const newDay = (now: number): Day => ({
   earnedMs: 0,
   answered: 0,
   correct: 0,
+  skipUsed: false,
 });
 
 export const initialState = (now: number): State => ({
@@ -90,34 +92,29 @@ export const initialState = (now: number): State => ({
   day: newDay(now),
   cards: {},
   round: null,
-  followUp: null,
 });
 
 /** Brings data saved by an older version up to date. */
 export function restore(saved: Partial<State>, now: number): State {
   const initial = initialState(now);
-  const settings = { ...initial.settings, ...saved.settings };
+  const settings = updateSettings(saved.settings ?? {});
   // The first version of the site list called the id "domain".
   const sites = settings.sites.map(({ domain, ...site }: Site & { domain?: string }) => ({
     ...site,
     id: site.id ?? domain,
   }));
-  return { ...initial, ...saved, settings: { ...settings, sites } };
+  const day = { ...initial.day, ...saved.day };
+  return { ...initial, ...saved, day, settings: { ...settings, sites } };
 }
 
-/** Starts a new day if one is due: the bank empties, and easier settings kick in. */
+/** Starts a new day if one is due: the bank empties, and removed sites leave the list. */
 export function rollover(state: State, now: number): State {
   if (state.day.key === dayKey(now)) return state;
   const { settings } = state;
   return {
     ...state,
     day: newDay(now),
-    settings: {
-      ...settings,
-      preset: settings.nextPreset ?? settings.preset,
-      nextPreset: null,
-      sites: settings.sites.filter((site) => !site.leaving),
-    },
+    settings: { ...settings, sites: settings.sites.filter((site) => !site.leaving) },
   };
 }
 
@@ -140,15 +137,48 @@ export function beat(state: State, now: number, resume: boolean): State {
   };
 }
 
-export function roundValue(settings: Settings, kind: RoundKind, misses: number): number {
-  const preset = PRESETS[settings.preset];
-  return Math.max(0, preset[kind] - preset.penalty * misses) * MINUTE;
+/** What a round is worth. Misses can bring it down to nothing, but never cost saved time. */
+export function roundValue(
+  { choiceRight, choiceWrong, typedRight, typedWrong }: Scoring,
+  answers: { typed: boolean; correct: boolean }[],
+): number {
+  const points = answers.map(({ typed, correct }) =>
+    correct ? (typed ? typedRight : choiceRight) : -(typed ? typedWrong : choiceWrong),
+  );
+  return Math.max(0, points.reduce((sum, value) => sum + value, 0)) * MINUTE;
 }
 
-export function nextKind(settings: Settings, followUp: string[] | null): RoundKind {
-  if (settings.mode !== 'mixed') return settings.mode;
-  return followUp ? 'typed' : 'choice';
+/** The most a round can earn right now. */
+export const perfectRound = ({ scoring, choiceCount, typedCount }: Settings) =>
+  Math.min(
+    scoring.cap,
+    choiceCount * scoring.choiceRight + typedCount * scoring.typedRight,
+  ) * MINUTE;
+
+/** Only offered when all of it fits under the cap, so it never goes partly to waste. */
+export const canSkip = ({ day, settings }: Pick<State, 'day' | 'settings'>) =>
+  settings.dailySkip &&
+  !day.skipUsed &&
+  day.balanceMs + SKIP_MINUTES * MINUTE <= settings.scoring.cap * MINUTE;
+
+export function useSkip(state: State): State {
+  if (!canSkip(state)) return state;
+  const { day } = state;
+  return {
+    ...state,
+    day: { ...day, skipUsed: true, balanceMs: day.balanceMs + SKIP_MINUTES * MINUTE },
+  };
 }
+
+export const resetBank = (state: State): State => ({
+  ...state,
+  day: { ...state.day, balanceMs: 0 },
+});
+
+export const resetSkip = (state: State): State => ({
+  ...state,
+  day: { ...state.day, skipUsed: false },
+});
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
   const out = [...items];
@@ -162,10 +192,13 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
 const kanaIn = (rows: string[]) =>
   rows.flatMap((id) => ROW_BY_ID.get(id)?.kana.map((k) => k.id) ?? []);
 const selectedIds = (settings: Settings) => kanaIn(settings.rows);
-export const canSelect = (rows: string[]) => kanaIn(rows).length >= MIN_KANA;
+/** Any selection can be saved, even an empty one, but a round needs enough to ask about. */
+export const canStudy = (rows: string[]) => kanaIn(rows).length >= MIN_KANA;
+export const hasQuestions = ({ choiceCount, typedCount }: Settings) => choiceCount + typedCount > 0;
+export const canStart = (settings: Settings) => canStudy(settings.rows) && hasQuestions(settings);
 
 /** Recent misses first, then whatever is due, then a few new ones, then the soonest due. */
-export function pickKana(state: State, now: number, rng: Rng): string[] {
+export function pickKana(state: State, now: number, count: number): string[] {
   const pool = selectedIds(state.settings);
   const seen = pool
     .filter((id) => state.cards[id])
@@ -175,17 +208,24 @@ export function pickKana(state: State, now: number, rng: Rng): string[] {
   const due = seen.filter((id) => !missed.includes(id) && state.cards[id]!.srs.dueAt <= now);
   const later = seen.filter((id) => !missed.includes(id) && !due.includes(id));
 
-  const picked = [
+  return [
     ...missed,
     ...due,
     ...unseen.slice(0, NEW_PER_ROUND),
     ...later,
-    ...unseen.slice(NEW_PER_ROUND),
-  ].slice(0, ROUND_SIZE);
+    ...unseen.slice(NEW_PER_ROUND, MAX_NEW),
+  ].slice(0, count);
+}
 
-  // A selection smaller than a round (や ゆ よ) goes around again, never twice in a row.
-  const order = shuffle(picked, rng);
-  return Array.from({ length: ROUND_SIZE }, (_, i) => order[i % order.length]!);
+/** Asks everything once before anything comes back, and never the same one twice in a row. */
+function spread(ids: string[], count: number, previous: string | undefined, rng: Rng): string[] {
+  const out: string[] = [];
+  while (out.length < count) {
+    const lap = shuffle(ids, rng);
+    if (lap[0] === (out.at(-1) ?? previous)) lap.push(lap.shift()!);
+    out.push(...lap);
+  }
+  return out.slice(0, count);
 }
 
 function optionsFor(id: string, settings: Settings, rng: Rng): string[] {
@@ -200,30 +240,27 @@ function optionsFor(id: string, settings: Settings, rng: Rng): string[] {
   return shuffle([answer, ...wrong], rng);
 }
 
-/** Returns the round in progress if there is one, so reloading can't dodge a bad start. */
+/** Always starts from the beginning. A round that was left halfway is gone. */
 export function startRound(state: State, now: number, rng: Rng): State {
-  if (state.round) return state;
-  const kind = nextKind(state.settings, state.followUp);
-  const ids =
-    state.settings.mode === 'mixed' && state.followUp
-      ? shuffle(state.followUp, rng)
-      : pickKana(state, now, rng);
+  const { settings } = state;
+  if (!canStart(settings)) return { ...state, round: null };
+  const { choiceCount, typedCount } = settings;
+  // Both halves draw on the same characters: recognize them first, then recall them.
+  const picked = pickKana(state, now, Math.max(choiceCount, typedCount));
+  const choice = spread(picked, choiceCount, undefined, rng);
+  const typed = spread(picked, typedCount, choice.at(-1), rng);
   return {
     ...state,
     round: {
       id: `${now}-${Math.floor(rng() * 1e9)}`,
-      kind,
-      questions: ids.map((id) =>
-        kind === 'choice' ? { id, options: optionsFor(id, state.settings, rng) } : { id },
-      ),
-      intro: [...new Set(ids)].filter((id) => !state.cards[id]),
+      questions: [
+        ...choice.map((id) => ({ id, options: optionsFor(id, settings, rng) })),
+        ...typed.map((id) => ({ id })),
+      ],
+      intro: [...new Set([...choice, ...typed])].filter((id) => !state.cards[id]),
       results: [],
     },
   };
-}
-
-export function finishIntro(state: State): State {
-  return state.round ? { ...state, round: { ...state.round, intro: [] } } : state;
 }
 
 export function answer(
@@ -256,15 +293,16 @@ export function answer(
   };
   if (results.length < round.questions.length) return { state: next, correct, summary: null };
 
-  const misses = results.filter((ok) => !ok).length;
-  const earnedMs = roundValue(state.settings, round.kind, misses);
-  const room = Math.max(0, PRESETS[state.settings.preset].cap * MINUTE - state.day.balanceMs);
+  const { scoring } = state.settings;
+  const earnedMs = roundValue(
+    scoring,
+    round.questions.map((q, i) => ({ typed: !q.options, correct: results[i]! })),
+  );
+  const room = Math.max(0, scoring.cap * MINUTE - state.day.balanceMs);
   const creditedMs = Math.min(earnedMs, room);
-  const ids = round.questions.map((q) => q.id);
   next = {
     ...next,
     round: null,
-    followUp: state.settings.mode === 'mixed' && round.kind === 'choice' ? ids : null,
     day: {
       ...next.day,
       balanceMs: next.day.balanceMs + creditedMs,
@@ -275,22 +313,13 @@ export function answer(
     state: next,
     correct,
     summary: {
-      kind: round.kind,
-      correct: results.length - misses,
+      correct: results.filter(Boolean).length,
+      total: results.length,
       earnedMs,
       creditedMs,
-      missed: [...new Set(ids.filter((_, i) => !results[i]))],
+      missed: [...new Set(round.questions.filter((_, i) => !results[i]).map((q) => q.id))],
     },
   };
-}
-
-/** Changing what or how you study drops anything that was queued under the old choice. */
-export function changeStudy(state: State, patch: Partial<Pick<Settings, 'rows' | 'mode'>>): State {
-  const settings = { ...state.settings, ...patch };
-  if (!canSelect(settings.rows)) return state;
-  const pool = new Set(selectedIds(settings));
-  const keep = settings.mode === 'mixed' && state.followUp?.every((id) => pool.has(id));
-  return { ...state, settings, followUp: keep ? state.followUp : null };
 }
 
 /** Share of recent answers that were right, or null until every character has 3 answers. */
@@ -303,6 +332,7 @@ export function rowAccuracy(row: Row, cards: State['cards']): number | null {
 
 /** The next row to add, once every selected one is at 90% or better. */
 export function suggestRow(settings: Settings, cards: State['cards']): Row | null {
+  if (settings.rows.length === 0) return null;
   const solid = settings.rows.every((id) => {
     const row = ROW_BY_ID.get(id);
     return row !== undefined && (rowAccuracy(row, cards) ?? 0) >= 0.9;

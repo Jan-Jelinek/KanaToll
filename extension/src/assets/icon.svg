@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64" fill-rule="evenodd">
+  <defs>
+    <linearGradient id="rim" x2="80%" y2="100%">
+      <stop stop-color="#b1ccdc"/>
+      <stop offset=".5" stop-color="#7696ad"/>
+      <stop offset="1" stop-color="#506b80"/>
+    </linearGradient>
+    <linearGradient id="face" x2="70%" y2="100%">
+      <stop stop-color="#213547"/>
+      <stop offset="1" stop-color="#385569"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#rim)"
+        d="M32 1a31 31 0 1 1 0 62
+           31 31 0 1 1 0-62M24 24h16v16H24Z"/>
+  <path fill="url(#face)"
+        d="M32 8a24 24 0 1 1 0 48
+           24 24 0 1 1 0-48M22 20h20
+           q2 0 2 2v20q0 2-2 2H22
+           q-2 0-2-2V22q0-2 2-2Z"/>
+</svg>

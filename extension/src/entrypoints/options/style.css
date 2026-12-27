@@ -78,6 +78,11 @@ button {
 }
 
 @media (max-width: 480px) {
+  .tabs button {
+    padding: 10px 6px;
+    font-size: 14px;
+  }
+
   .count {
     display: block;
     margin: 0;
@@ -92,13 +97,22 @@ button {
 
 .group {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto auto 1fr;
   align-items: baseline;
   gap: 8px 16px;
 }
 
 .group .link {
   justify-self: start;
+}
+
+/* Sits above the あ column, which is where to start. */
+.direction {
+  justify-self: end;
+  padding-right: 4px;
+  color: var(--soft);
+  font-size: 14px;
+  text-align: right;
 }
 
 /* Traditional order: the first column is on the right. On a narrow window the chart
@@ -213,12 +227,6 @@ button {
   text-underline-offset: 3px;
 }
 
-.link:disabled {
-  color: var(--soft);
-  text-decoration: none;
-  cursor: default;
-}
-
 section {
   display: grid;
   gap: 12px;
@@ -270,6 +278,16 @@ li label {
   cursor: pointer;
 }
 
+li:has(.secondary) {
+  padding: 6px 0;
+}
+
+li strong {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .domain {
   flex: 1;
   font-weight: 600;
@@ -312,41 +330,46 @@ form input::placeholder {
   font-weight: 600;
 }
 
+.secondary {
+  min-width: 176px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.secondary:hover:enabled {
+  border-color: var(--blue);
+}
+
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .message:empty {
   display: none;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+.presets {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  align-content: start;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--paper);
-  cursor: pointer;
+.presets .secondary {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
 }
 
-.card:has(:checked) {
+.presets [aria-pressed='true'] {
   border-color: var(--blue);
   box-shadow: inset 0 0 0 1px var(--blue);
-}
-
-.card:has(:focus-visible) {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.card span {
-  grid-column: 2;
-  color: var(--soft);
+  font-weight: 600;
 }
 
 input {
@@ -356,6 +379,18 @@ input {
   margin: 0;
   align-self: center;
   accent-color: var(--blue);
+}
+
+.number {
+  width: 72px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .notice {

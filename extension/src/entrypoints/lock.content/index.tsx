@@ -7,6 +7,7 @@ import { timeLeft } from '@/ui/format';
 import { Quiz } from '@/ui/Quiz';
 import { loadSaved } from '@/ui/saved';
 import theme from '@/ui/theme.css?inline';
+import { SkipBlast } from './SkipBlast';
 import styles from './style.css?inline';
 
 /** Time to finish a half-written post after the clock hits zero. */
@@ -25,11 +26,14 @@ export default defineContentScript({
     // Plain variables drive the logic. The signals mirror them for the UI.
     let isLocked = false;
     let isBusy = false;
+    /** You opened it yourself to add time, instead of running out. */
+    let isByChoice = false;
     let wasSpending = false;
     let graceEndsAt: number | null = null;
     let host: HTMLElement | undefined;
     const [locked, setLocked] = createSignal(false);
     const [finishing, setFinishing] = createSignal(false);
+    const [skipping, setSkipping] = createSignal(false);
 
     // Registered before anything async, so these run ahead of the site's own listeners.
     guardPage(
@@ -58,7 +62,8 @@ export default defineContentScript({
       if (isFree && isLocked) unlock();
     }
 
-    function lock() {
+    function lock(byChoice = false) {
+      if (!isLocked) isByChoice = byChoice;
       isLocked = true;
       graceEndsAt = null;
       setFinishing(false);
@@ -72,6 +77,21 @@ export default defineContentScript({
       isLocked = false;
       isBusy = false;
       setLocked(false);
+      setSkipping(false);
+    }
+
+    function startSkip() {
+      isBusy = true;
+      if (saved.settings().skipAnimations) finishSkip();
+      else setSkipping(true);
+    }
+
+    /** The skip is only spent now, so closing the tab during the animation doesn't waste it. */
+    async function finishSkip() {
+      const reply = await send('useSkip').catch(() => undefined);
+      if (reply?.used) return unlock();
+      isBusy = false;
+      setSkipping(false);
     }
 
     /** Lets a half-written post finish, for a limited time. */
@@ -126,16 +146,29 @@ export default defineContentScript({
                   <Timer
                     balanceMs={saved.day().balanceMs}
                     finishing={finishing()}
-                    onOpen={lock}
+                    onOpen={() => lock(true)}
                   />
                 }
               >
-                <div class="overlay" role="dialog" aria-modal="true" aria-label="Kana Toll">
-                  <Quiz saved={saved} onBusy={(busy) => (isBusy = busy)} onClose={unlock} />
+                <div
+                  class={['overlay', { skipping: skipping() }]}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Kana Toll"
+                >
+                  <Quiz
+                    saved={saved}
+                    onBusy={(busy) => (isBusy = busy)}
+                    onSkip={startSkip}
+                    onClose={unlock}
+                  />
                   <Show when={part()}>
                     <a class="link" href="/">
                       Leave {part()}
                     </a>
+                  </Show>
+                  <Show when={skipping()}>
+                    <SkipBlast onDone={finishSkip} />
                   </Show>
                 </div>
               </Show>
@@ -164,14 +197,14 @@ export default defineContentScript({
     ctx.addEventListener(document, 'visibilitychange', async () => {
       if (document.hidden) {
         tick();
-      } else if (isLocked && !isBusy) {
+      } else if (isLocked && !isBusy && !isByChoice) {
         // Time may have been earned in another tab meanwhile.
         if ((await send('sync')).balanceMs > 0) unlock();
       }
     });
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (ctx.isInvalid || (message?.type !== OPEN_QUIZ && message?.type !== PING)) return;
-      if (message.type === OPEN_QUIZ && !isFree) lock();
+      if (message.type === OPEN_QUIZ && !isFree) lock(true);
       sendResponse(message.type === PING || !isFree);
     });
   },

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as E from '../src/core/engine';
 import { isCorrect, KANA_BY_ID, ROWS, romajiOf } from '../src/core/kana';
-import { choosePreset, DEFAULT_SETTINGS } from '../src/core/settings';
+import { DEFAULT_SETTINGS, PRESETS } from '../src/core/settings';
 import { createSrs, type Srs } from '../src/core/srs';
 
 const NOON = new Date(2026, 11, 26, 12).getTime();
@@ -14,6 +14,8 @@ const seeded = (seed: number) => () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296;
   return seed / 4294967296;
 };
+const TYPED = { choiceCount: 0, typedCount: 5 };
+const CHOICE = { choiceCount: 5, typedCount: 0 };
 const fresh = (patch: Partial<typeof DEFAULT_SETTINGS> = {}): E.State => {
   const state = E.initialState(NOON);
   return { ...state, settings: { ...state.settings, ...patch } };
@@ -47,15 +49,25 @@ describe('kana', () => {
 
 describe('earning time', () => {
   it.each([[0, 15], [1, 10], [2, 5], [3, 0], [5, 0]])('typed, %i missed: %i min', (misses, minutes) => {
-    const { state, summary } = play(fresh({ mode: 'typed' }), misses);
+    const { state, summary } = play(fresh(TYPED), misses);
     expect(summary.earnedMs).toBe(minutes * MIN);
     expect(state.day.balanceMs).toBe(minutes * MIN);
   });
   it.each([[0, 10], [1, 5], [2, 0], [4, 0]])('choice, %i missed: %i min', (misses, minutes) => {
-    expect(play(fresh({ mode: 'choice' }), misses).summary.earnedMs).toBe(minutes * MIN);
+    expect(play(fresh(CHOICE), misses).summary.earnedMs).toBe(minutes * MIN);
+  });
+  it('scores each question by its own type', () => {
+    const scoring = { choiceRight: 4, choiceWrong: 1, typedRight: 7, typedWrong: 2, cap: 600 };
+    const state = fresh({ choiceCount: 2, typedCount: 3, scoring });
+    expect(E.perfectRound(state.settings)).toBe(29 * MIN);
+    expect(E.perfectRound({ ...state.settings, scoring: { ...scoring, cap: 20 } })).toBe(20 * MIN);
+    // Misses the first choice question, then the first typed one too.
+    expect(play(state, 0).summary).toMatchObject({ correct: 5, total: 5, earnedMs: 29 * MIN });
+    expect(play(state, 1).summary.earnedMs).toBe(24 * MIN);
+    expect(play(state, 3).summary).toMatchObject({ correct: 2, earnedMs: 10 * MIN });
   });
   it('gives an hour for 20 correct typed answers, then stops at the cap', () => {
-    let state = fresh({ mode: 'typed' });
+    let state = fresh(TYPED);
     for (let i = 0; i < 4; i++) state = play(state, 0, NOON + i * MIN, i).state;
     expect(state.day.balanceMs).toBe(60 * MIN);
     const extra = play(state, 0, NOON + 5 * MIN);
@@ -63,7 +75,7 @@ describe('earning time', () => {
     expect(extra.state.day.balanceMs).toBe(60 * MIN);
   });
   it('never takes away saved time, even when over a lowered cap', () => {
-    const state = fresh({ mode: 'typed', preset: 'brutal' });
+    const state = fresh({ ...TYPED, scoring: PRESETS.hard });
     state.day.balanceMs = 60 * MIN;
     expect(play(state, 5).state.day.balanceMs).toBe(60 * MIN);
     expect(play(state, 0).state.day.balanceMs).toBe(60 * MIN);
@@ -98,50 +110,127 @@ describe('days', () => {
     expect(E.rollover(state, late + 60 * MIN).day.balanceMs).toBe(5 * MIN);
     expect(E.rollover(state, late + 5 * 60 * MIN).day.balanceMs).toBe(0);
   });
-  it('makes easier presets wait, but not harder ones', () => {
-    const normal = DEFAULT_SETTINGS;
-    expect(choosePreset(normal, 'brutal', false)).toMatchObject({ preset: 'brutal', nextPreset: null });
-    expect(choosePreset(normal, 'chill', true)).toMatchObject({ preset: 'chill', nextPreset: null });
-    const waiting = choosePreset(normal, 'chill', false);
-    expect(waiting).toMatchObject({ preset: 'normal', nextPreset: 'chill' });
-    expect(choosePreset(waiting, 'normal', false).nextPreset).toBeNull();
-    const tomorrow = E.rollover({ ...fresh(), settings: waiting }, NOON + 24 * 60 * MIN);
-    expect(tomorrow.settings).toMatchObject({ preset: 'chill', nextPreset: null });
+});
+
+describe('settings saved by an older version', () => {
+  const restore = (settings: object) =>
+    E.restore({ settings: { rows: ['hiragana-a-basic'], ...settings } as never }, NOON);
+  it('turns modes and presets into numbers', () => {
+    const { settings } = restore({ mode: 'typed', preset: 'brutal', nextPreset: null });
+    expect(settings).toMatchObject({ ...TYPED, scoring: PRESETS.hard });
+    expect(settings).not.toHaveProperty('mode');
+    expect(restore({ mode: 'choice' }).settings).toMatchObject(CHOICE);
+    expect(restore({ mode: 'mixed' }).settings).toMatchObject({ choiceCount: 5, typedCount: 5 });
+  });
+  it('applies anything that was still waiting for the next day', () => {
+    expect(restore({ preset: 'brutal', nextPreset: 'chill' }).settings.scoring).toEqual(PRESETS.casual);
+    const { settings } = restore({ scoring: PRESETS.regular, nextScoring: { typedRight: 15 } });
+    expect(settings.scoring).toEqual({ ...PRESETS.regular, typedRight: 15 });
+    expect(settings).not.toHaveProperty('nextScoring');
+  });
+  it('leaves current settings alone', () => {
+    const { settings } = fresh({ ...TYPED, scoring: PRESETS.hard, dailySkip: false });
+    expect(E.restore({ settings }, NOON).settings).toEqual(settings);
+  });
+  it('turns the daily skip on', () => {
+    expect(restore({}).settings.dailySkip).toBe(true);
+  });
+});
+
+describe('the free skip', () => {
+  it('gives 15 minutes once a day', () => {
+    const skipped = E.useSkip(fresh());
+    expect(skipped.day).toMatchObject({ balanceMs: 15 * MIN, skipUsed: true, earnedMs: 0 });
+    expect(E.useSkip(skipped)).toBe(skipped);
+    const tomorrow = E.rollover(skipped, NOON + 24 * 60 * MIN);
+    expect(tomorrow.day.balanceMs).toBe(0);
+    expect(E.canSkip(tomorrow)).toBe(true);
+  });
+  it('waits until all of it fits under the cap', () => {
+    const state = fresh({ scoring: PRESETS.hard });
+    state.day.balanceMs = 15 * MIN;
+    expect(E.canSkip(state)).toBe(true);
+    state.day.balanceMs += 1;
+    expect(E.canSkip(state)).toBe(false);
+    expect(E.useSkip(state)).toBe(state);
+  });
+  it('can be turned off', () => {
+    const state = fresh({ dailySkip: false });
+    expect(E.canSkip(state)).toBe(false);
+    expect(E.useSkip(state)).toBe(state);
+  });
+  it('can be reset, without touching the time it gave', () => {
+    const again = E.resetSkip(E.useSkip(fresh()));
+    expect(again.day).toMatchObject({ balanceMs: 15 * MIN, skipUsed: false });
+    expect(E.useSkip(again).day.balanceMs).toBe(30 * MIN);
+  });
+  it('stays used when the banked time is reset', () => {
+    expect(E.resetBank(E.useSkip(fresh())).day).toMatchObject({ balanceMs: 0, skipUsed: true });
+  });
+  it('keeps animations on for settings saved before they could be turned off', () => {
+    const { skipAnimations, ...settings } = fresh().settings;
+    expect(E.restore({ settings: settings as never }, NOON).settings.skipAnimations).toBe(false);
+  });
+  it('is available to data saved before it existed', () => {
+    const { skipUsed, ...day } = fresh().day;
+    expect(E.restore({ day: day as never }, NOON).day.skipUsed).toBe(false);
   });
 });
 
 describe('rounds', () => {
   it('teaches unseen characters first and only a few at a time after that', () => {
-    const first = play(fresh({ mode: 'typed' }), 0);
+    const first = play(fresh(TYPED), 0);
     expect(first.round.intro).toHaveLength(5);
     const second = E.startRound(first.state, NOON + MIN, seeded(2)).round!;
     expect(second.intro).toHaveLength(2);
   });
   it('brings misses back in the next round', () => {
-    const first = play(fresh({ mode: 'typed' }), 2);
+    const first = play(fresh(TYPED), 2);
     const second = E.startRound(first.state, NOON + 10_000, seeded(3)).round!;
     expect(second.questions.map((q) => q.id)).toEqual(expect.arrayContaining(first.summary.missed));
   });
-  it('resumes instead of restarting', () => {
-    let state = E.startRound(fresh(), NOON, seeded(1));
+  it('starts over after a round was left halfway, but remembers the miss', () => {
+    let state = E.startRound(fresh(TYPED), NOON, seeded(1));
+    const missed = state.round!.questions[0]!.id;
     state = E.answer(state, 'nope', NOON, srs).state;
-    expect(E.startRound(state, NOON + MIN, seeded(9)).round).toBe(state.round);
+    const { round, day } = E.startRound(state, NOON + MIN, seeded(9));
+    expect(round!.id).not.toBe(state.round!.id);
+    expect(round!.results).toEqual([]);
+    expect(round!.questions.map((q) => q.id)).toContain(missed);
+    expect(day.balanceMs).toBe(0);
   });
-  it('pairs a choice round with a typed round on the same characters', () => {
-    const first = play(fresh({ mode: 'mixed' }), 1);
-    const second = play(first.state, 0);
-    const ids = (r: E.Round) => r.questions.map((q) => q.id).sort();
-    expect([first.round.kind, second.round.kind]).toEqual(['choice', 'typed']);
-    expect(ids(second.round)).toEqual(ids(first.round));
-    expect(second.state.day.balanceMs).toBe(20 * MIN);
-    expect(E.startRound(second.state, NOON, seeded(1)).round!.kind).toBe('choice');
+  it('asks multiple choice first, then types the same characters', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const { questions, intro } = E.startRound(fresh(), NOON, seeded(seed)).round!;
+      const ids = questions.map((q) => q.id);
+      expect(questions.map((q) => q.options !== undefined)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => i < 5));
+      expect(ids.slice(5).sort()).toEqual(ids.slice(0, 5).sort());
+      expect(ids[4]).not.toBe(ids[5]);
+      expect(intro).toHaveLength(5);
+    }
+  });
+  it.each([[1, 0], [0, 1], [3, 5], [5, 2], [20, 20]])('handles %i multiple choice and %i typed', (choiceCount, typedCount) => {
+    for (const rows of [['hiragana-ya-basic'], DEFAULT_SETTINGS.rows]) {
+      for (let seed = 0; seed < 20; seed++) {
+        const { questions, intro } = E.startRound(fresh({ choiceCount, typedCount, rows }), NOON, seeded(seed)).round!;
+        expect(questions.filter((q) => q.options)).toHaveLength(choiceCount);
+        expect(questions).toHaveLength(choiceCount + typedCount);
+        expect(intro.length).toBeLessThanOrEqual(5);
+        questions.forEach((q, i) => expect(q.id).not.toBe(questions[i + 1]?.id));
+      }
+    }
+  });
+  it('needs at least one question', () => {
+    const none = fresh({ choiceCount: 0, typedCount: 0 });
+    expect(E.canStart(none.settings)).toBe(false);
+    expect(E.startRound(none, NOON, seeded(1)).round).toBeNull();
   });
   it('always offers four different readings, one of them right', () => {
     for (const row of ROWS) {
       for (let seed = 0; seed < 5; seed++) {
         // Small columns can't be studied alone, so pair them with the vowels.
-        const rows = E.canSelect([row.id]) ? [row.id] : [row.id, 'hiragana-a-basic'];
-        const { round } = E.startRound(fresh({ mode: 'choice', rows }), NOON, seeded(seed));
+        const rows = E.canStudy([row.id]) ? [row.id] : [row.id, 'hiragana-a-basic'];
+        const { round } = E.startRound(fresh({ ...CHOICE, rows }), NOON, seeded(seed));
         round!.questions.forEach((q, i) => {
           expect(new Set(q.options).size).toBe(4);
           expect(q.options!.filter((o) => isCorrect(q.id, o))).toHaveLength(1);
@@ -150,21 +239,18 @@ describe('rounds', () => {
       }
     }
   });
-  it('drops a queued typed round when its characters are deselected', () => {
-    const { state } = play(fresh({ mode: 'mixed' }), 0);
-    expect(E.changeStudy(state, { rows: ['katakana-a-basic'] }).followUp).toBeNull();
-    expect(E.changeStudy(state, { rows: [...state.settings.rows, 'katakana-a-basic'] }).followUp).not.toBeNull();
+  it('only starts a round when there is enough to ask', () => {
+    const roundWith = (rows: string[]) => E.startRound(fresh({ ...TYPED, rows }), NOON, seeded(1)).round;
+    expect(roundWith([])).toBeNull();
+    expect(roundWith(['hiragana-n-basic'])).toBeNull();
+    expect(roundWith(['hiragana-wa-basic'])).toBeNull();
+    expect(roundWith(['hiragana-wa-basic', 'hiragana-n-basic'])?.questions).toHaveLength(5);
   });
-  it('refuses a selection too small to make a real round', () => {
-    const state = fresh();
-    expect(E.changeStudy(state, { rows: [] })).toBe(state);
-    expect(E.changeStudy(state, { rows: ['hiragana-n-basic'] })).toBe(state);
-    expect(E.changeStudy(state, { rows: ['hiragana-wa-basic'] })).toBe(state);
-    const both = ['hiragana-wa-basic', 'hiragana-n-basic'];
-    expect(E.changeStudy(state, { rows: both }).settings.rows).toEqual(both);
+  it('suggests nothing when nothing is selected', () => {
+    expect(E.suggestRow({ ...fresh().settings, rows: [] }, {})).toBeNull();
   });
   it('suggests the next row once everything selected is solid', () => {
-    let state = fresh({ mode: 'typed', rows: ['hiragana-a-basic'] });
+    let state = fresh({ ...TYPED, rows: ['hiragana-a-basic'] });
     for (let i = 0; i < 2; i++) state = play(state, 0, NOON + i * MIN).state;
     expect(E.suggestRow(state.settings, state.cards)).toBeNull();
     state = play(state, 0, NOON + 3 * MIN).state;

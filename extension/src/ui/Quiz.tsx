@@ -1,9 +1,20 @@
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
-import { MINUTE, nextKind, ROUND_SIZE, roundValue, suggestRow, type Round, type Summary } from '@/core/engine';
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
+import {
+  canSkip,
+  canStart,
+  canStudy,
+  MIN_KANA,
+  MINUTE,
+  perfectRound,
+  SKIP_MINUTES,
+  suggestRow,
+  type Round,
+  type Summary,
+} from '@/core/engine';
 import { isCorrect, romajiOf } from '@/core/kana';
+import icon from '@/assets/icon.svg?raw';
 import { send } from '@/core/messages';
-import { PRESETS } from '@/core/settings';
-import { minutes, rowName, timeLeft } from './format';
+import { minutes, rowName, selectedCount, timeLeft } from './format';
 import type { Saved } from './saved';
 
 type Screen =
@@ -15,6 +26,7 @@ type Screen =
 interface Props {
   saved: Saved;
   onBusy: (busy: boolean) => void;
+  onSkip: () => void;
   onClose: () => void;
 }
 
@@ -23,27 +35,18 @@ export function Quiz(props: Props) {
   const [round, setRound] = createSignal<Round | null>(null);
   const [results, setResults] = createSignal<boolean[]>([]);
   const balance = () => props.saved.day().balanceMs;
-  const nextValue = () => {
-    const settings = props.saved.settings();
-    return roundValue(settings, nextKind(settings, props.saved.followUp()), 0);
-  };
-
   async function begin() {
     const { round } = await send('startRound');
+    if (!round) return restart();
     props.onBusy(true);
     setRound(round);
-    setResults(round.results);
-    setScreen(
-      round.intro.length > 0
-        ? { name: 'intro', index: 0 }
-        : { name: 'question', index: round.results.length },
-    );
+    setResults([]);
+    setScreen({ name: round.intro.length > 0 ? 'intro' : 'question', index: 0 });
   }
 
-  async function advanceIntro(index: number) {
-    if (index + 1 < round()!.intro.length) return setScreen({ name: 'intro', index: index + 1 });
-    await send('finishIntro');
-    setScreen({ name: 'question', index: results().length });
+  function advanceIntro(index: number) {
+    const isLast = index + 1 === round()!.intro.length;
+    setScreen(isLast ? { name: 'question', index: 0 } : { name: 'intro', index: index + 1 });
   }
 
   function restart() {
@@ -67,9 +70,7 @@ export function Quiz(props: Props) {
         {(current) => {
           switch (current.name) {
             case 'start':
-              return (
-                <Start saved={props.saved} value={nextValue()} onBegin={begin} />
-              );
+              return <Start saved={props.saved} onBegin={begin} onSkip={() => props.onSkip()} />;
             case 'intro':
               return (
                 <Intro
@@ -82,6 +83,7 @@ export function Quiz(props: Props) {
                 <QuestionCard
                   round={round()!}
                   index={current.index}
+                  skipAnimations={props.saved.settings().skipAnimations}
                   onGraded={(correct) => setResults((all) => [...all, correct])}
                   onStale={restart}
                   onNext={(summary) => finishQuestion(current.index, summary)}
@@ -92,7 +94,6 @@ export function Quiz(props: Props) {
                 <Result
                   saved={props.saved}
                   summary={current.summary}
-                  value={nextValue()}
                   onAgain={begin}
                   onClose={props.onClose}
                 />
@@ -103,7 +104,7 @@ export function Quiz(props: Props) {
 
       <Show when={balance() > 0 && screen().name !== 'result'}>
         <button class="link" onClick={() => props.onClose()}>
-          Back to scrolling ({timeLeft(balance())} left)
+          Back to scrolling
         </button>
       </Show>
     </div>
@@ -119,29 +120,46 @@ function focusOnMount() {
   };
 }
 
-function Start(props: { saved: Saved; value: number; onBegin: () => void }) {
-  const day = () => props.saved.day();
-  const preset = () => PRESETS[props.saved.settings().preset];
+function Start(props: { saved: Saved; onBegin: () => void; onSkip: () => void }) {
+  // Rounded up, so it only says 0 when there really is nothing left.
+  const left = () => Math.ceil(props.saved.day().balanceMs / MINUTE);
+  const rows = () => props.saved.settings().rows;
+  const isReady = () => canStart(props.saved.settings());
+  let start!: HTMLButtonElement;
+  let settings!: HTMLButtonElement;
+  // Enter does the useful thing, also when you come back from picking something in the settings.
+  createEffect(isReady, (ready) => (ready ? start : settings).focus({ preventScroll: true }));
   return (
     <>
-      <h1>
-        {day().balanceMs > 0
-          ? 'Add more time'
-          : day().spentMs > 0
-            ? 'Time’s up'
-            : `Answer ${ROUND_SIZE} to start scrolling`}
+      <h1 class="brand">
+        <span class="icon" aria-hidden="true" innerHTML={icon} />
+        Kana Toll
       </h1>
-      <p>
-        <Show
-          when={!props.saved.round()}
-          fallback="You have a round in progress. Pick up where you left off."
-        >
-          A perfect round earns {minutes(props.value)}. Each miss takes off {preset().penalty} min.
-        </Show>
+      <p class="remaining">
+        You have {left()} {left() === 1 ? 'minute' : 'minutes'} remaining.
       </p>
-      <button class="primary" ref={focusOnMount()} onClick={() => props.onBegin()}>
-        {props.saved.round() ? 'Continue round' : 'Start round'}
+      <button class="primary" ref={start} disabled={!isReady()} onClick={() => props.onBegin()}>
+        Start round
       </button>
+      <Show when={!isReady()}>
+        <p>
+          {canStudy(rows())
+            ? 'Add some questions per round in the settings to start.'
+            : `Select at least ${MIN_KANA} characters in the settings to start.`}
+        </p>
+      </Show>
+      <ul class="selected" aria-label="What you’re studying">
+        <li>Hiragana {selectedCount('hiragana', rows())}</li>
+        <li>Katakana {selectedCount('katakana', rows())}</li>
+      </ul>
+      <button class="link" ref={settings} onClick={() => send('openSettings')}>
+        Change settings
+      </button>
+      <Show when={canSkip({ day: props.saved.day(), settings: props.saved.settings() })}>
+        <button class="skip" onClick={() => props.onSkip()}>
+          Use free {SKIP_MINUTES} min skip
+        </button>
+      </Show>
     </>
   );
 }
@@ -191,6 +209,7 @@ function Intro(props: { id: string; onNext: () => void }) {
 function QuestionCard(props: {
   round: Round;
   index: number;
+  skipAnimations: boolean;
   onGraded: (correct: boolean) => void;
   onStale: () => void;
   onNext: (summary: Summary | null) => void;
@@ -221,18 +240,24 @@ function QuestionCard(props: {
     const result = await send('answer', { roundId: props.round.id, index: props.index, value });
     if (!result || result.stale) return props.onStale();
     summary = result.summary;
-    setGraded({ value, correct: result.correct });
     props.onGraded(result.correct);
+    if (result.correct && props.skipAnimations) {
+      phase = 'done';
+      return props.onNext(summary);
+    }
+    setGraded({ value, correct: result.correct });
     if (result.correct) {
       phase = 'done';
-      setTimeout(() => props.onNext(summary), 650);
+      setTimeout(() => props.onNext(summary), 350);
     } else {
       phase = 'fixing';
       if (input) input.value = '';
     }
   }
 
+  // Holding a key or double-clicking must not answer the next question too.
   function onKeyDown(event: KeyboardEvent) {
+    if (event.repeat) return;
     const option = question().options?.[Number(event.key) - 1];
     if (option && !event.ctrlKey && !event.metaKey && !event.altKey) submit(option);
   }
@@ -260,7 +285,7 @@ function QuestionCard(props: {
                     right: graded() !== null && isCorrect(question().id, option),
                     wrong: missed() && graded()!.value === option,
                   }}
-                  onClick={() => submit(option)}
+                  onClick={(event) => event.detail < 2 && submit(option)}
                 >
                   <kbd>{i() + 1}</kbd>
                   {option}
@@ -310,19 +335,18 @@ function Typed(props: {
 function Result(props: {
   saved: Saved;
   summary: Summary;
-  value: number;
   onAgain: () => void;
   onClose: () => void;
 }) {
   const balance = () => props.saved.day().balanceMs;
-  const cap = () => PRESETS[props.saved.settings().preset].cap;
+  const cap = () => props.saved.settings().scoring.cap;
   const full = () => balance() >= cap() * MINUTE;
   const suggestion = () => suggestRow(props.saved.settings(), props.saved.cards());
   let actions!: HTMLDivElement;
   onSettled(() => actions.querySelector('button')?.focus({ preventScroll: true }));
   return (
     <>
-      <p class="eyebrow">{props.summary.correct} of {ROUND_SIZE} correct</p>
+      <p class="eyebrow">{props.summary.correct} of {props.summary.total} correct</p>
       <h1 class="earned">+{minutes(props.summary.creditedMs)}</h1>
       <Show when={props.summary.creditedMs < props.summary.earnedMs}>
         <p>You can save up to {cap()} min, so the rest didn’t fit.</p>
@@ -345,7 +369,7 @@ function Result(props: {
             <button
               class="link"
               onClick={() =>
-                send('setRows', { rows: [...props.saved.settings().rows, row().id] })
+                send('changeSettings', { rows: [...props.saved.settings().rows, row().id] })
               }
             >
               Add {rowName(row())} ({row().kana.map((k) => k.id).join(' ')})
@@ -364,7 +388,7 @@ function Result(props: {
             class={balance() > 0 ? 'secondary' : 'primary'}
             onClick={() => props.onAgain()}
           >
-            Another round (up to {minutes(props.value)})
+            Another round (up to {minutes(perfectRound(props.saved.settings()))})
           </button>
         </Show>
       </div>
