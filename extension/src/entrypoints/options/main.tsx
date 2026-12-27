@@ -31,6 +31,7 @@ const GROUPS: [Group, string][] = [
   ['basic', 'Basic'],
   ['dakuten', 'Voiced (が, ぱ)'],
   ['combo', 'Combinations'],
+  ['words', 'Words'],
 ];
 const COUNTS: ['choiceCount' | 'typedCount', string][] = [
   ['choiceCount', 'Multiple choice questions'],
@@ -120,7 +121,10 @@ function Charts(props: { saved: Saved; script: Script }) {
             const rest = () => selected().filter((id) => !ids().includes(id));
             return (
               <div class={['group', group]} role="group" aria-label={groupName}>
-                <h2>{groupName}</h2>
+                <h2>
+                  {groupName}
+                  <span class="count">{selectedCount(props.script, selected(), group)}</span>
+                </h2>
                 <button
                   class="link"
                   aria-label={`${allOn() ? 'Clear' : 'Select all'} ${groupName}`}
@@ -131,7 +135,7 @@ function Charts(props: { saved: Saved; script: Script }) {
                 <Show when={group === 'basic'}>
                   <span class="direction">← Start right to left</span>
                 </Show>
-                <div class="chart">
+                <div class={group === 'words' ? 'list' : 'chart'}>
                   <For each={rows()}>
                     {(row) => (
                       <Column
@@ -161,26 +165,31 @@ function lineOf(row: Row, index: number): number {
 
 function Column(props: { row: Row; saved: Saved; checked: boolean; onToggle: () => void }) {
   const accuracy = () => rowAccuracy(props.row, props.saved.cards());
+  const isWords = props.row.group === 'words';
+  const name = isWords ? 'All words' : rowName(props.row);
   return (
     <label class="column">
       <For each={props.row.kana}>
         {(kana, i) => (
-          <span class="cell" style={{ 'grid-row': lineOf(props.row, i()) }}>
+          <span class="cell" style={isWords ? {} : { 'grid-row': lineOf(props.row, i()) }}>
             <span class="kana" lang="ja">
               {kana.id}
             </span>
             <span class="romaji">{romajiOf(kana.id)}</span>
+            <Show when={kana.meaning}>
+              <span class="meaning">{kana.meaning}</span>
+            </Show>
           </span>
         )}
       </For>
       <span class="pick">
         <input
           type="checkbox"
-          aria-label={`${rowName(props.row)}: ${props.row.kana.map((k) => k.id).join(' ')}`}
+          aria-label={isWords ? name : `${name}: ${props.row.kana.map((k) => k.id).join(' ')}`}
           checked={props.checked}
           onChange={() => props.onToggle()}
         />
-        {rowName(props.row)}
+        {name}
       </span>
       <Show when={accuracy() !== null}>
         <span class="accuracy">{Math.round(accuracy()! * 100)}%</span>

@@ -1,5 +1,14 @@
 // All the rules, as pure functions. Nothing here knows about browsers, so it can be tested directly.
-import { isCorrect, KANA_BY_ID, ROW_BY_ID, ROWS, romajiOf, scriptOf, type Row } from './kana';
+import {
+  isCorrect,
+  KANA_BY_ID,
+  meaningOf,
+  ROW_BY_ID,
+  ROWS,
+  romajiOf,
+  scriptOf,
+  type Row,
+} from './kana';
 import { DEFAULT_SETTINGS, updateSettings, type Scoring, type Settings } from './settings';
 import type { Site } from './sites';
 import type { Srs, StoredCard } from './srs';
@@ -29,7 +38,7 @@ export interface CardRecord {
 
 export interface Question {
   id: string;
-  /** Four romaji options, for multiple choice only. */
+  /** For multiple choice only: four readings, or four meanings for a word. */
   options?: string[];
 }
 
@@ -228,9 +237,28 @@ function spread(ids: string[], count: number, previous: string | undefined, rng:
   return out.slice(0, count);
 }
 
+/** Multiple choice asks what a word means. Everything else asks how you read it. */
+export const asksMeaning = ({ id, options }: Question) =>
+  options !== undefined && meaningOf(id) !== undefined;
+export const answerTo = (question: Question) =>
+  asksMeaning(question) ? meaningOf(question.id)! : romajiOf(question.id);
+export const isRight = (question: Question, value: string) =>
+  asksMeaning(question) ? value === answerTo(question) : isCorrect(question.id, value);
+
 function optionsFor(id: string, settings: Settings, rng: Rng): string[] {
+  const meaning = meaningOf(id);
+  if (meaning) {
+    // Only from the same list: "bread" would stand out between "yes", "this" and "always".
+    const others = ROWS.filter((row) => row.script === scriptOf(id) && row.group === 'words')
+      .flatMap((row) => row.kana.map((word) => word.meaning!))
+      .filter((other) => other !== meaning);
+    const wrong = shuffle(others, rng).slice(0, 3);
+    return shuffle([meaning, ...wrong], rng);
+  }
   const answer = romajiOf(id);
-  const selected = selectedIds(settings).filter((other) => scriptOf(other) === scriptOf(id));
+  const selected = selectedIds(settings).filter(
+    (other) => scriptOf(other) === scriptOf(id) && !meaningOf(other),
+  );
   const everything = [...KANA_BY_ID.keys()].slice(0, 46);
   // Compare readings, not characters: じ and ぢ are both "ji", and を accepts "o" as well.
   const wrong = [...shuffle(selected, rng), ...shuffle(everything, rng)]
@@ -270,8 +298,9 @@ export function answer(
   srs: Srs,
 ): { state: State; correct: boolean; summary: Summary | null } {
   const round = state.round!;
-  const { id } = round.questions[round.results.length]!;
-  const correct = isCorrect(id, value);
+  const question = round.questions[round.results.length]!;
+  const { id } = question;
+  const correct = isRight(question, value);
   const results = [...round.results, correct];
   const card = state.cards[id];
 
@@ -330,12 +359,11 @@ export function rowAccuracy(row: Row, cards: State['cards']): number | null {
   return all.filter(Boolean).length / all.length;
 }
 
-/** The next row to add, once every selected one is at 90% or better. */
+/** The next column to add, once every selected one is at 90% or better. Words don't count. */
 export function suggestRow(settings: Settings, cards: State['cards']): Row | null {
-  if (settings.rows.length === 0) return null;
-  const solid = settings.rows.every((id) => {
-    const row = ROW_BY_ID.get(id);
-    return row !== undefined && (rowAccuracy(row, cards) ?? 0) >= 0.9;
-  });
-  return solid ? (ROWS.find((row) => !settings.rows.includes(row.id)) ?? null) : null;
+  const columns = ROWS.filter((row) => row.group !== 'words');
+  const selected = columns.filter((row) => settings.rows.includes(row.id));
+  if (selected.length === 0) return null;
+  const solid = selected.every((row) => (rowAccuracy(row, cards) ?? 0) >= 0.9);
+  return solid ? (columns.find((row) => !selected.includes(row)) ?? null) : null;
 }

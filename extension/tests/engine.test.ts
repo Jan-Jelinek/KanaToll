@@ -34,9 +34,9 @@ function play(state: E.State, misses: number, now = NOON, seed = 1) {
 
 describe('kana', () => {
   it('has the full set in both scripts', () => {
-    const count = (s: string) => ROWS.filter((r) => r.script === s).flatMap((r) => r.kana).length;
+    const count = (s: string) => ROWS.filter((r) => r.script === s && r.group !== 'words').flatMap((r) => r.kana).length;
     expect([count('hiragana'), count('katakana')]).toEqual([104, 104]);
-    expect(KANA_BY_ID.size).toBe(208);
+    expect(KANA_BY_ID.size).toBe(208 + 50);
     expect(new Set(ROWS.map((r) => r.id)).size).toBe(ROWS.length);
     expect([romajiOf('ア'), romajiOf('ン'), romajiOf('シャ'), romajiOf('ヲ')]).toEqual(['a', 'n', 'sha', 'wo']);
   });
@@ -233,7 +233,7 @@ describe('rounds', () => {
         const { round } = E.startRound(fresh({ ...CHOICE, rows }), NOON, seeded(seed));
         round!.questions.forEach((q, i) => {
           expect(new Set(q.options).size).toBe(4);
-          expect(q.options!.filter((o) => isCorrect(q.id, o))).toHaveLength(1);
+          expect(q.options!.filter((o) => E.isRight(q, o))).toHaveLength(1);
           expect(q.id).not.toBe(round!.questions[i + 1]?.id);
         });
       }
@@ -255,6 +255,73 @@ describe('rounds', () => {
     expect(E.suggestRow(state.settings, state.cards)).toBeNull();
     state = play(state, 0, NOON + 3 * MIN).state;
     expect(E.suggestRow(state.settings, state.cards)?.id).toBe('hiragana-ka-basic');
+  });
+});
+
+describe('words', () => {
+  const WORDS = ['hiragana-words'];
+  const wordsIn = (id: string) => ROWS.find((row) => row.id === id)!.kana;
+  it.each([
+    ['hiragana-words', /^[ぁ-ん]+$/],
+    ['katakana-words', /^[ァ-ンー]+$/],
+  ])('%s has 25, each with its own meaning', (id, letters) => {
+    const words = wordsIn(id);
+    expect(words).toHaveLength(25);
+    expect(new Set(words.map((w) => w.id)).size).toBe(25);
+    expect(new Set(words.map((w) => w.meaning)).size).toBe(25);
+    expect(words.every((w) => letters.test(w.id) && w.romaji[0] && w.meaning)).toBe(true);
+  });
+  it.each(['hiragana-words', 'katakana-words'])('%s: multiple choice asks the meaning, typing the reading', (id) => {
+    const words = wordsIn(id);
+    for (let seed = 0; seed < 30; seed++) {
+      // With both lists on, the options still come from the word's own list.
+      const all = fresh({ rows: ['hiragana-words', 'katakana-words'] });
+      const other = Object.fromEntries(ROWS.filter((r) => r.group === 'words' && r.id !== id).flatMap((r) => r.kana)
+        .map((k) => [k.id, { srs: srs.review(undefined, true, NOON), recent: [true] }]));
+      const questions = E.startRound({ ...all, cards: other }, NOON, seeded(seed)).round!.questions.filter((q) => words.some((w) => w.id === q.id));
+      expect(questions.length).toBeGreaterThan(0);
+      const meanings = words.map((w) => w.meaning);
+      for (const q of questions) {
+        const word = words.find((w) => w.id === q.id)!;
+        expect(E.answerTo(q)).toBe(q.options ? word.meaning : word.romaji[0]);
+        expect(q.options?.every((o) => meanings.includes(o)) ?? true).toBe(true);
+        expect(E.isRight(q, word.romaji[0]!)).toBe(!q.options);
+        expect(E.isRight(q, word.meaning!)).toBe(q.options !== undefined);
+      }
+    }
+  });
+  it('accepts common spellings and Japanese keyboard input', () => {
+    expect(isCorrect('ありがとう', 'Arigato')).toBe(true);
+    expect(isCorrect('ごめんなさい', 'gomen nasai')).toBe(true);
+    expect(isCorrect('はい', 'はい')).toBe(true);
+    expect(isCorrect('どう', 'do')).toBe(false);
+    expect(isCorrect('パン', 'ぱん')).toBe(true);
+    expect(isCorrect('パン', 'ばん')).toBe(false);
+  });
+  it('accepts every way to write a long vowel', () => {
+    for (const ok of ['koohii', 'kohi', 'ko-hi-', 'koohi', 'こーひー', 'コーヒー']) expect(isCorrect('コーヒー', ok), ok).toBe(true);
+    for (const bad of ['', 'kahii', 'kohe', 'coffee', 'ko', 'koohiii']) expect(isCorrect('コーヒー', bad), bad).toBe(false);
+    for (const ok of ['paatii', 'pati', 'pa-ti-']) expect(isCorrect('パーティー', ok), ok).toBe(true);
+    // Only where there is a long vowel to shorten.
+    expect(isCorrect('いいえ', 'ie')).toBe(false);
+    expect(isCorrect('カップ', 'kapu')).toBe(false);
+  });
+  it('never turns up as an option for a single character', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const { round } = E.startRound(fresh({ ...CHOICE, rows: ['hiragana-ya-basic', ...WORDS] }), NOON, seeded(seed));
+      for (const q of round!.questions.filter((q) => q.id.length === 1)) {
+        expect(q.options!.every((o) => o.length <= 3)).toBe(true);
+      }
+    }
+  });
+  it('is left out of the suggestions, and does not hold them up', () => {
+    let state = fresh({ ...TYPED, rows: ['hiragana-a-basic'] });
+    for (let i = 0; i < 3; i++) state = play(state, 0, NOON + i * MIN).state;
+    const rows = ROWS.filter((r) => r.script === 'hiragana' && r.group !== 'words').map((r) => r.id);
+    expect(E.suggestRow({ ...state.settings, rows: ['hiragana-a-basic', ...WORDS] }, state.cards)?.id).toBe('hiragana-ka-basic');
+    expect(E.suggestRow({ ...state.settings, rows: WORDS }, state.cards)).toBeNull();
+    const solid = Object.fromEntries([...KANA_BY_ID.keys()].map((id) => [id, { srs: state.cards['あ']!.srs, recent: [true, true, true] }]));
+    expect(E.suggestRow({ ...state.settings, rows }, solid)?.id).toBe('katakana-a-basic');
   });
 });
 

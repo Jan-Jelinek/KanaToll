@@ -1,8 +1,11 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 import {
+  answerTo,
+  asksMeaning,
   canSkip,
   canStart,
   canStudy,
+  isRight,
   MIN_KANA,
   MINUTE,
   perfectRound,
@@ -11,7 +14,7 @@ import {
   type Round,
   type Summary,
 } from '@/core/engine';
-import { isCorrect, romajiOf } from '@/core/kana';
+import { meaningOf, romajiOf, ROW_BY_ID } from '@/core/kana';
 import icon from '@/assets/icon.svg?raw';
 import { send } from '@/core/messages';
 import { minutes, rowName, selectedCount, timeLeft } from './format';
@@ -151,6 +154,9 @@ function Start(props: { saved: Saved; onBegin: () => void; onSkip: () => void })
       <ul class="selected" aria-label="What you’re studying">
         <li>Hiragana {selectedCount('hiragana', rows())}</li>
         <li>Katakana {selectedCount('katakana', rows())}</li>
+        <Show when={rows().some((id) => ROW_BY_ID.get(id)?.group === 'words')}>
+          <li>Words {selectedCount('both', rows(), 'words')}</li>
+        </Show>
       </ul>
       <button class="link" ref={settings} onClick={() => send('openSettings')}>
         Change settings
@@ -181,11 +187,14 @@ function Progress(props: { total: number; results: boolean[] }) {
 
 function Tile(props: { id: string; correct?: boolean }) {
   return (
-    <div class={['tile', { pair: props.id.length > 1 }]} lang="ja">
+    <div
+      class={['tile', meaningOf(props.id) ? 'word' : { pair: props.id.length > 1 }]}
+      lang="ja"
+    >
       {props.id}
       <Show when={props.correct}>
         {/* Japanese teachers circle right answers in red. */}
-        <svg class="maru" viewBox="0 0 100 100" aria-hidden="true">
+        <svg class="maru" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M52 8 C22 7 7 30 9 54 C11 80 32 93 54 91 C80 89 94 68 91 44 C88 22 70 8 46 11" />
         </svg>
       </Show>
@@ -196,9 +205,12 @@ function Tile(props: { id: string; correct?: boolean }) {
 function Intro(props: { id: string; onNext: () => void }) {
   return (
     <>
-      <p class="eyebrow">New character</p>
+      <p class="eyebrow">New {meaningOf(props.id) ? 'word' : 'character'}</p>
       <Tile id={props.id} />
       <p class="reading">{romajiOf(props.id)}</p>
+      <Show when={meaningOf(props.id)}>
+        <p class="meaning">{meaningOf(props.id)}</p>
+      </Show>
       <button class="primary" ref={focusOnMount()} onClick={() => props.onNext()}>
         Got it
       </button>
@@ -227,7 +239,7 @@ function QuestionCard(props: {
     if (value.trim() === '') return;
     if (phase === 'fixing') {
       // After a miss, giving the right answer is what moves you on.
-      if (isCorrect(question().id, value)) {
+      if (isRight(question(), value)) {
         phase = 'done';
         props.onNext(summary);
       } else if (input) {
@@ -257,19 +269,26 @@ function QuestionCard(props: {
 
   // Holding a key or double-clicking must not answer the next question too.
   function onKeyDown(event: KeyboardEvent) {
+    // Readings have no digits. The one that picked an option could end up in the next text field.
+    const isPlain = !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (isPlain && /^\d$/.test(event.key)) event.preventDefault();
     if (event.repeat) return;
     const option = question().options?.[Number(event.key) - 1];
-    if (option && !event.ctrlKey && !event.metaKey && !event.altKey) submit(option);
+    if (option && isPlain) submit(option);
   }
 
   return (
     <div class="question" tabindex="-1" ref={card} onKeyDown={onKeyDown}>
       <Tile id={question().id} correct={graded()?.correct} />
       <p class="verdict" aria-live="polite">
-        <Show when={graded()} fallback="How do you read this?">
+        <Show
+          when={graded()}
+          fallback={asksMeaning(question()) ? 'What does this mean?' : 'How do you read this?'}
+        >
           <Show when={missed()} fallback="Correct">
             <span class="miss">
-              It’s <strong>{romajiOf(question().id)}</strong>, not {graded()!.value.trim()}.
+              It {asksMeaning(question()) ? 'means' : 'reads'}{' '}
+              <strong>{answerTo(question())}</strong>, not {graded()!.value.trim()}.
             </span>{' '}
             {question().options ? 'Pick' : 'Type'} it to continue.
           </Show>
@@ -277,12 +296,12 @@ function QuestionCard(props: {
       </p>
       <Show when={question().options} fallback={<Typed onSubmit={submit} inputRef={(el) => (input = el)} />}>
         {(options) => (
-          <div class="options">
+          <div class={['options', { meanings: asksMeaning(question()) }]}>
             <For each={options()}>
               {(option, i) => (
                 <button
                   class={{
-                    right: graded() !== null && isCorrect(question().id, option),
+                    right: graded() !== null && isRight(question(), option),
                     wrong: missed() && graded()!.value === option,
                   }}
                   onClick={(event) => event.detail < 2 && submit(option)}
@@ -323,7 +342,7 @@ function Typed(props: {
         autocapitalize="off"
         autocorrect="off"
         spellcheck={false}
-        maxlength="8"
+        maxlength="20"
       />
       <button class="primary" type="submit">
         Check
@@ -357,6 +376,7 @@ function Result(props: {
             {(id) => (
               <li>
                 <span lang="ja">{id}</span> {romajiOf(id)}
+                {meaningOf(id) && `, ${meaningOf(id)}`}
               </li>
             )}
           </For>

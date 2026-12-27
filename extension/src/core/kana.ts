@@ -1,11 +1,17 @@
-export type Script = 'hiragana' | 'katakana';
-export type Group = 'basic' | 'dakuten' | 'combo';
+import { WORDS } from './words';
 
+export type Script = 'hiragana' | 'katakana';
+type KanaGroup = 'basic' | 'dakuten' | 'combo';
+export type Group = KanaGroup | 'words';
+
+/** One thing to learn: a character, or a whole word. */
 export interface Kana {
-  /** The character itself doubles as its id. */
+  /** The text itself doubles as its id. */
   id: string;
   /** Accepted answers. The first one is what we show. */
   romaji: string[];
+  /** In English, for words only. */
+  meaning?: string;
 }
 
 export interface Row {
@@ -16,7 +22,7 @@ export interface Row {
 }
 
 // "character:answer/alternative", so that common keyboard spellings also count.
-const HIRAGANA: Record<Group, string[]> = {
+const HIRAGANA: Record<KanaGroup, string[]> = {
   basic: [
     'あ:a い:i う:u え:e お:o',
     'か:ka き:ki く:ku け:ke こ:ko',
@@ -57,7 +63,7 @@ const shift = (text: string, by: number) =>
   [...text].map((c) => String.fromCodePoint(c.codePointAt(0)! + by)).join('');
 
 function buildRows(script: Script): Row[] {
-  return (Object.keys(HIRAGANA) as Group[]).flatMap((group) =>
+  return (Object.keys(HIRAGANA) as KanaGroup[]).flatMap((group) =>
     HIRAGANA[group].map((line) => {
       const kana = line.split(' ').map((entry) => {
         const [char, answers] = entry.split(':') as [string, string];
@@ -68,18 +74,41 @@ function buildRows(script: Script): Row[] {
   );
 }
 
-export const ROWS: Row[] = [...buildRows('hiragana'), ...buildRows('katakana')];
+/** A script's words are a single row, so they are picked all at once. */
+const wordRow = (script: Script): Row => ({
+  id: `${script}-words`,
+  script,
+  group: 'words',
+  kana: WORDS[script],
+});
+
+/** In teaching order. */
+export const ROWS: Row[] = (['hiragana', 'katakana'] as const).flatMap((script) => [
+  ...buildRows(script),
+  wordRow(script),
+]);
 export const ROW_BY_ID = new Map(ROWS.map((row) => [row.id, row]));
 export const KANA_BY_ID = new Map(ROWS.flatMap((row) => row.kana).map((k) => [k.id, k]));
 const ROW_BY_KANA = new Map(ROWS.flatMap((row) => row.kana.map((k) => [k.id, row] as const)));
 
 export const romajiOf = (id: string) => KANA_BY_ID.get(id)!.romaji[0]!;
+export const meaningOf = (id: string) => KANA_BY_ID.get(id)!.meaning;
 export const scriptOf = (id: string) => ROW_BY_KANA.get(id)!.script;
 
+const toKatakana = (text: string) => text.replace(/[ぁ-ん]/g, (char) => shift(char, 0x60));
+/** "geemu", "ge-mu" and "gemu" are all ways to write ゲーム. */
+const shortenVowels = (romaji: string) => romaji.replace(/([aiueo])(?:\1|-)/g, '$1');
+
+/** Whether this is how you read it. */
 export function isCorrect(id: string, input: string): boolean {
   const answer = input.normalize('NFKC').trim().toLowerCase();
   if (KANA_BY_ID.get(id)!.romaji.includes(answer)) return true;
+  if (id.includes('ー')) {
+    const short = shortenVowels(answer);
+    if (KANA_BY_ID.get(id)!.romaji.some((romaji) => shortenVowels(romaji) === short)) return true;
+  }
   // With a Japanese keyboard on, typing "shi" produces し. That is the same answer.
+  if (toKatakana(answer) === toKatakana(id)) return true;
   const typed = KANA_BY_ID.get(answer);
   return typed !== undefined && typed.romaji[0] === romajiOf(id);
 }

@@ -139,23 +139,40 @@ p {
   font-size: 88px;
 }
 
+.tile.word {
+  width: 100%;
+  height: 136px;
+  background: var(--paper);
+  font-size: min(56px, 13vw);
+  white-space: nowrap;
+}
+
 .maru {
+  --length: 600;
   position: absolute;
   inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
   fill: none;
   stroke: var(--red);
-  stroke-width: 3.5;
+  stroke-width: 7;
   stroke-linecap: round;
 }
 
+.word .maru {
+  --length: 1100;
+}
+
+/* Keeps the line even when the circle is stretched around a word. Lengths are real pixels then. */
 .maru path {
-  stroke-dasharray: 300;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: var(--length);
   animation: draw 160ms ease-out;
 }
 
 @keyframes draw {
   from {
-    stroke-dashoffset: 300;
+    stroke-dashoffset: var(--length);
   }
   to {
     stroke-dashoffset: 0;
@@ -172,6 +189,11 @@ p {
   color: var(--ink);
   font-size: 32px;
   font-weight: 650;
+  line-height: 1.2;
+}
+
+.meaning {
+  font-size: 20px;
   line-height: 1.2;
 }
 
@@ -277,6 +299,19 @@ button {
   background: var(--paper);
   font-size: 22px;
   font-weight: 600;
+}
+
+.options.meanings button {
+  padding: 8px 28px;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+@media (max-width: 400px) {
+  .options.meanings button {
+    padding: 8px 8px 8px 24px;
+    font-size: 15px;
+  }
 }
 
 .options button:hover {

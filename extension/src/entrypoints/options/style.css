@@ -83,7 +83,7 @@ button {
     font-size: 14px;
   }
 
-  .count {
+  .tabs .count {
     display: block;
     margin: 0;
   }
@@ -208,6 +208,41 @@ button {
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* One big column: ticking it takes every word. */
+.words .list {
+  grid-column: 1 / -1;
+}
+
+.words .column {
+  /* Five to a line, or fewer when they don't fit. */
+  grid-template: none / repeat(auto-fill, minmax(max(120px, 20% - 8px), 1fr));
+}
+
+.words .cell {
+  padding: 10px 4px;
+}
+
+.words .kana {
+  font-size: 22px;
+}
+
+@media (max-width: 380px) {
+  .words .kana {
+    font-size: 18px;
+  }
+}
+
+.words .meaning {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.words .pick,
+.words .accuracy {
+  grid-row: auto;
+  grid-column: 1 / -1;
 }
 
 .accuracy {
