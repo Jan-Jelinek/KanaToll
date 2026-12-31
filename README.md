@@ -37,3 +37,9 @@ npm run dev -w website
 ```
 
 Pushing website changes to `main` publishes them to GitHub Pages.
+
+## License
+
+Copyright (C) 2026 Jan Jelinek
+
+Kana Toll is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share it, but if you share a version of it, that has to come with its source code under the same license.

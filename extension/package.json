@@ -2,6 +2,7 @@
   "name": "kana-toll-extension",
   "version": "0.1.0",
   "description": "Earn your scrolling time by answering Japanese kana questions.",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {
