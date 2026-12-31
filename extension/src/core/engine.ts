@@ -3,7 +3,6 @@ import {
   isCorrect,
   KANA_BY_ID,
   meaningOf,
-  ROW_BY_ID,
   ROWS,
   romajiOf,
   scriptOf,
@@ -31,9 +30,12 @@ const RECENT = 5;
 export type Rng = () => number;
 
 export interface CardRecord {
-  srs: StoredCard;
+  /** Missing when it was marked as seen without ever being asked. */
+  srs?: StoredCard;
   /** Latest results, oldest first. */
   recent: boolean[];
+  /** Marked as new again, which keeps the rest. Answering it takes this away. */
+  isNew?: true;
 }
 
 export interface Question {
@@ -107,25 +109,18 @@ export const initialState = (now: number): State => ({
 export function restore(saved: Partial<State>, now: number): State {
   const initial = initialState(now);
   const settings = updateSettings(saved.settings ?? {});
-  // The first version of the site list called the id "domain".
-  const sites = settings.sites.map(({ domain, ...site }: Site & { domain?: string }) => ({
-    ...site,
-    id: site.id ?? domain,
-  }));
+  // The first version of the site list called the id "domain", and removing a site used to wait for
+  // the next day. Anything still waiting is gone now.
+  const sites = settings.sites
+    .filter((site: Site & { leaving?: boolean }) => !site.leaving)
+    .map((site: Site & { domain?: string }) => ({ id: site.id ?? site.domain }));
   const day = { ...initial.day, ...saved.day };
   return { ...initial, ...saved, day, settings: { ...settings, sites } };
 }
 
-/** Starts a new day if one is due: the bank empties, and removed sites leave the list. */
-export function rollover(state: State, now: number): State {
-  if (state.day.key === dayKey(now)) return state;
-  const { settings } = state;
-  return {
-    ...state,
-    day: newDay(now),
-    settings: { ...settings, sites: settings.sites.filter((site) => !site.leaving) },
-  };
-}
+/** Starts a new day if one is due, which empties the bank. */
+export const rollover = (state: State, now: number): State =>
+  state.day.key === dayKey(now) ? state : { ...state, day: newDay(now) };
 
 /**
  * Called about once a second by every visible tab on a locked site. Time is charged since the last
@@ -198,23 +193,36 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
   return out;
 }
 
-const kanaIn = (rows: string[]) =>
-  rows.flatMap((id) => ROW_BY_ID.get(id)?.kana.map((k) => k.id) ?? []);
-const selectedIds = (settings: Settings) => kanaIn(settings.rows);
 /** Any selection can be saved, even an empty one, but a round needs enough to ask about. */
-export const canStudy = (rows: string[]) => kanaIn(rows).length >= MIN_KANA;
+export const canStudy = (kana: string[]) => kana.length >= MIN_KANA;
 export const hasQuestions = ({ choiceCount, typedCount }: Settings) => choiceCount + typedCount > 0;
-export const canStart = (settings: Settings) => canStudy(settings.rows) && hasQuestions(settings);
+export const canStart = (settings: Settings) => canStudy(settings.kana) && hasQuestions(settings);
+
+/** New characters are introduced before they are asked. */
+export const isNew = (id: string, cards: State['cards']) => cards[id]?.isNew ?? !cards[id];
+
+/** Skips the introduction for these, or brings it back. */
+export function markSeen(state: State, ids: string[], seen: boolean): State {
+  const cards = { ...state.cards };
+  for (const id of ids) {
+    const { srs, recent = [] } = cards[id] ?? {};
+    if (seen) cards[id] = { srs, recent };
+    else if (srs) cards[id] = { srs, recent, isNew: true };
+    else delete cards[id];
+  }
+  return { ...state, cards };
+}
 
 /** Recent misses first, then whatever is due, then a few new ones, then the soonest due. */
 export function pickKana(state: State, now: number, count: number): string[] {
-  const pool = selectedIds(state.settings);
+  const pool = state.settings.kana;
+  const dueAt = (id: string) => state.cards[id]!.srs?.dueAt ?? 0;
   const seen = pool
-    .filter((id) => state.cards[id])
-    .sort((a, b) => state.cards[a]!.srs.dueAt - state.cards[b]!.srs.dueAt);
-  const unseen = pool.filter((id) => !state.cards[id]);
+    .filter((id) => !isNew(id, state.cards))
+    .sort((a, b) => dueAt(a) - dueAt(b));
+  const unseen = pool.filter((id) => isNew(id, state.cards));
   const missed = seen.filter((id) => state.cards[id]!.recent.at(-1) === false);
-  const due = seen.filter((id) => !missed.includes(id) && state.cards[id]!.srs.dueAt <= now);
+  const due = seen.filter((id) => !missed.includes(id) && dueAt(id) <= now);
   const later = seen.filter((id) => !missed.includes(id) && !due.includes(id));
 
   return [
@@ -226,15 +234,73 @@ export function pickKana(state: State, now: number, count: number): string[] {
   ].slice(0, count);
 }
 
-/** Asks everything once before anything comes back, and never the same one twice in a row. */
-function spread(ids: string[], count: number, previous: string | undefined, rng: Rng): string[] {
-  const out: string[] = [];
-  while (out.length < count) {
-    const lap = shuffle(ids, rng);
-    if (lap[0] === (out.at(-1) ?? previous)) lap.push(lap.shift()!);
-    out.push(...lap);
+type QuestionType = 'choice' | 'typed';
+
+/** Which type each question of a round is. */
+function typesFor({ choiceCount, typedCount, order }: Settings, rng: Rng): QuestionType[] {
+  const choice = Array<QuestionType>(choiceCount).fill('choice');
+  const typed = Array<QuestionType>(typedCount).fill('typed');
+  switch (order) {
+    case 'choiceFirst':
+      return [...choice, ...typed];
+    case 'typedFirst':
+      return [...typed, ...choice];
+    case 'random':
+      return shuffle([...choice, ...typed], rng);
+    case 'alternating': {
+      // Starting with the bigger half keeps it going the longest. What is left over goes last.
+      const [first, second] = typedCount > choiceCount ? [typed, choice] : [choice, typed];
+      return first.flatMap((type, i) => [type, ...second.slice(i, i + 1)]);
+    }
   }
-  return out.slice(0, count);
+}
+
+interface Card {
+  id: string;
+  /** One time through all the characters. Cards can trade places within it. */
+  lap: string[];
+}
+
+/** Deals everything once before anything comes back. */
+function dealer(ids: string[], rng: Rng) {
+  let lap: string[] = [];
+  let left: string[] = [];
+  return {
+    next(): Card {
+      if (left.length === 0) {
+        lap = shuffle(ids, rng);
+        left = [...lap];
+      }
+      return { id: left.pop()!, lap };
+    },
+    /** What the last lap didn't get to. */
+    rest: (): Card[] => left.splice(0).map((id) => ({ id, lap })),
+  };
+}
+
+/**
+ * Trades cards, also with the spare ones, until nothing is asked twice in a row. That can't always
+ * be done: with one question of each type about the same character, for example.
+ */
+function separate(asked: Card[], spare: Card[], rng: Rng): string[] {
+  const cards = [...asked, ...spare];
+  const ids = cards.map((card) => card.id);
+  const clashes = () => asked.flatMap((_, i) => (ids[i] === ids[i - 1] ? [i] : []));
+  const swap = (a: number, b: number) => ([ids[a], ids[b]] = [ids[b]!, ids[a]!]);
+  let found = clashes();
+  let best = { ids: [...ids], left: found.length };
+  for (let tries = 0; best.left > 0 && tries < 1000; tries++) {
+    const a = found[Math.floor(rng() * found.length)]! - Math.floor(rng() * 2);
+    const mates = cards.flatMap((card, i) => (card.lap === cards[a]!.lap ? [i] : []));
+    const b = mates[Math.floor(rng() * mates.length)]!;
+    swap(a, b);
+    const now = clashes();
+    // Now and then a step back is needed to get any further.
+    if (now.length > found.length && rng() > 0.1) swap(a, b);
+    else found = now;
+    if (found.length < best.left) best = { ids: [...ids], left: found.length };
+  }
+  return best.ids.slice(0, asked.length);
 }
 
 /** Multiple choice asks what a word means. Everything else asks how you read it. */
@@ -256,7 +322,7 @@ function optionsFor(id: string, settings: Settings, rng: Rng): string[] {
     return shuffle([meaning, ...wrong], rng);
   }
   const answer = romajiOf(id);
-  const selected = selectedIds(settings).filter(
+  const selected = settings.kana.filter(
     (other) => scriptOf(other) === scriptOf(id) && !meaningOf(other),
   );
   const everything = [...KANA_BY_ID.keys()].slice(0, 46);
@@ -272,20 +338,22 @@ function optionsFor(id: string, settings: Settings, rng: Rng): string[] {
 export function startRound(state: State, now: number, rng: Rng): State {
   const { settings } = state;
   if (!canStart(settings)) return { ...state, round: null };
-  const { choiceCount, typedCount } = settings;
-  // Both halves draw on the same characters: recognize them first, then recall them.
-  const picked = pickKana(state, now, Math.max(choiceCount, typedCount));
-  const choice = spread(picked, choiceCount, undefined, rng);
-  const typed = spread(picked, typedCount, choice.at(-1), rng);
+  const { choiceCount, typedCount, sameKana } = settings;
+  const count = sameKana ? Math.max(choiceCount, typedCount) : choiceCount + typedCount;
+  const picked = pickKana(state, now, count);
+  const types = typesFor(settings, rng);
+  const choice = dealer(picked, rng);
+  const typed = sameKana ? dealer(picked, rng) : choice;
+  const asked = types.map((type) => (type === 'choice' ? choice : typed).next());
+  const ids = separate(asked, [...choice.rest(), ...typed.rest()], rng);
   return {
     ...state,
     round: {
       id: `${now}-${Math.floor(rng() * 1e9)}`,
-      questions: [
-        ...choice.map((id) => ({ id, options: optionsFor(id, settings, rng) })),
-        ...typed.map((id) => ({ id })),
-      ],
-      intro: [...new Set([...choice, ...typed])].filter((id) => !state.cards[id]),
+      questions: ids.map((id, i) =>
+        types[i] === 'choice' ? { id, options: optionsFor(id, settings, rng) } : { id },
+      ),
+      intro: [...new Set(ids)].filter((id) => isNew(id, state.cards)),
       results: [],
     },
   };
@@ -352,18 +420,22 @@ export function answer(
 }
 
 /** Share of recent answers that were right, or null until every character has 3 answers. */
-export function rowAccuracy(row: Row, cards: State['cards']): number | null {
-  const recent = row.kana.map((k) => cards[k.id]?.recent ?? []);
+export function accuracyOf(kana: string[], cards: State['cards']): number | null {
+  const recent = kana.map((id) => cards[id]?.recent ?? []);
   if (recent.some((r) => r.length < 3)) return null;
   const all = recent.flat();
   return all.filter(Boolean).length / all.length;
 }
 
-/** The next column to add, once every selected one is at 90% or better. Words don't count. */
-export function suggestRow(settings: Settings, cards: State['cards']): Row | null {
+/** The kana of a row that are being studied. */
+export const selectedIn = (row: Row, selected: string[]) =>
+  row.kana.map((k) => k.id).filter((id) => selected.includes(id));
+
+/** The next column to add, once every one you started is at 90% or better. Words don't count. */
+export function suggestRow({ kana }: Settings, cards: State['cards']): Row | null {
   const columns = ROWS.filter((row) => row.group !== 'words');
-  const selected = columns.filter((row) => settings.rows.includes(row.id));
-  if (selected.length === 0) return null;
-  const solid = selected.every((row) => (rowAccuracy(row, cards) ?? 0) >= 0.9);
-  return solid ? (columns.find((row) => !selected.includes(row)) ?? null) : null;
+  const started = columns.filter((row) => selectedIn(row, kana).length > 0);
+  if (started.length === 0) return null;
+  const solid = started.every((row) => (accuracyOf(selectedIn(row, kana), cards) ?? 0) >= 0.9);
+  return solid ? (columns.find((row) => !started.includes(row)) ?? null) : null;
 }

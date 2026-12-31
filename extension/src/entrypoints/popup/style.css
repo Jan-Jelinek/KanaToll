@@ -1,5 +1,5 @@
 body {
-  width: 240px;
+  width: 272px;
   margin: 0;
   background: var(--page);
   color: var(--ink);
@@ -9,25 +9,43 @@ body {
 main {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 20px;
-  text-align: center;
+  padding: 10px 16px 16px;
 }
 
-p {
+h1,
+h2,
+p,
+dl,
+dd {
   margin: 0;
+}
+
+p,
+h2,
+dt {
   color: var(--soft);
 }
 
-.time {
-  margin-bottom: -10px;
-  color: var(--ink);
-  font-size: 36px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+}
+
+h1 img {
+  height: 22px;
 }
 
 button {
+  border: 0;
   font: inherit;
   cursor: pointer;
 }
@@ -37,20 +55,77 @@ button {
   outline-offset: 2px;
 }
 
+svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings {
+  display: grid;
+  margin-right: -6px;
+  padding: 6px;
+  border-radius: 6px;
+  background: none;
+  color: var(--soft);
+}
+
+.settings:hover {
+  color: var(--ink);
+}
+
+.time {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
 .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   width: 100%;
   min-height: 40px;
-  border: 0;
-  border-radius: 6px;
+  margin-top: 12px;
+  border-radius: 8px;
   background: var(--blue);
   color: var(--on-blue);
   font-weight: 600;
 }
 
-.link {
-  border: 0;
-  background: none;
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+section {
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+h2,
+dt {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+dl {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+dl div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+dd {
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }

@@ -17,7 +17,6 @@ export default defineBackground(() => {
     const now = Date.now();
     const before = context.state;
     let state = engine.rollover(before, now);
-    const fresh = Object.keys(state.cards).length === 0;
     let response: unknown;
 
     switch (request.type) {
@@ -59,14 +58,14 @@ export default defineBackground(() => {
       case 'changeSettings':
         state = { ...state, settings: { ...state.settings, ...request.data } };
         break;
+      case 'markSeen':
+        state = engine.markSeen(state, request.data.ids, request.data.seen);
+        break;
       case 'addSite':
       case 'removeSite': {
         const { id } = request.data;
         const { sites } = state.settings;
-        const next =
-          request.type === 'addSite'
-            ? addSite(sites, id, state.day.key)
-            : removeSite(sites, id, state.day.key, fresh);
+        const next = request.type === 'addSite' ? addSite(sites, id) : removeSite(sites, id);
         state = { ...state, settings: { ...state.settings, sites: next } };
         break;
       }

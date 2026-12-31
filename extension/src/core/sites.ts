@@ -1,10 +1,6 @@
 export interface Site {
   /** A domain, or the id of one of the popular sites below. */
   id: string;
-  /** Day key, so a site added by mistake can be removed the same day. */
-  addedOn: string;
-  /** Unlocks when the next day starts. */
-  leaving: boolean;
 }
 
 interface PresetSite {
@@ -108,16 +104,7 @@ export function parseSite(input: string): string | null {
   return preset ? preset.id : host.replace(/^www\.(?=.+\.)/, '');
 }
 
-export function addSite(sites: Site[], id: string, today: string): Site[] {
-  return sites.some((site) => site.id === id)
-    ? sites.map((site) => (site.id === id ? { ...site, leaving: false } : site))
-    : [...sites, { id, addedOn: today, leaving: false }];
-}
-
-/** Unlocking a site waits for the next day, unless it was only added today. */
-export function removeSite(sites: Site[], id: string, today: string, fresh: boolean): Site[] {
-  return sites.flatMap((site) => {
-    if (site.id !== id) return [site];
-    return fresh || site.addedOn === today ? [] : [{ ...site, leaving: true }];
-  });
-}
+export const removeSite = (sites: Site[], id: string) => sites.filter((site) => site.id !== id);
+/** Always a new list, so the lock also gets set up again after access was given back. */
+export const addSite = (sites: Site[], id: string) =>
+  sites.some((site) => site.id === id) ? [...sites] : [...sites, { id }];

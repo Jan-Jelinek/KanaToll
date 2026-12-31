@@ -91,6 +91,10 @@ export const ROW_BY_ID = new Map(ROWS.map((row) => [row.id, row]));
 export const KANA_BY_ID = new Map(ROWS.flatMap((row) => row.kana).map((k) => [k.id, k]));
 const ROW_BY_KANA = new Map(ROWS.flatMap((row) => row.kana.map((k) => [k.id, row] as const)));
 
+/** The order in which new characters are introduced. */
+export const inTeachingOrder = (ids: string[]) =>
+  [...KANA_BY_ID.keys()].filter((id) => ids.includes(id));
+
 export const romajiOf = (id: string) => KANA_BY_ID.get(id)!.romaji[0]!;
 export const meaningOf = (id: string) => KANA_BY_ID.get(id)!.meaning;
 export const scriptOf = (id: string) => ROW_BY_KANA.get(id)!.script;

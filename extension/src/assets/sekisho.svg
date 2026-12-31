@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="400" viewBox="0 0 640 400">
+<title>Kana Toll · Hakone gate</title>
+<defs>
+ <linearGradient id="slate" x2="0" y2="1">
+  <stop stop-color="#a5998c"/><stop offset="1" stop-color="#645952"/>
+ </linearGradient>
+ <linearGradient id="wood" x2="0" y2="1">
+  <stop stop-color="#1c191b"/><stop offset="1" stop-color="#453b36"/>
+ </linearGradient>
+ <g id="post">
+  <path fill="#211e20" d="M0 110h32v262H0z"/>
+  <path fill="#423832" d="M3 115h23v236H3z"/>
+  <path fill="#605149" d="M3 115h4v236H3z"/>
+  <rect x="-2" y="348" width="36" height="24" rx="2" fill="#211e20"/>
+  <path stroke="#766b61" stroke-width="3" d="M0 350h32"/>
+  <path fill="#887863" d="M11 310h9v18h-9z"/>
+ </g>
+ <g id="wing">
+  <path fill="#312b29" d="M54 225h145v145H54z"/>
+  <path fill="url(#wood)" d="M78 240h112v119H78z"/>
+  <path stroke="#282324" stroke-width="3" d="M78 278h112M78 305h112M78 332h112"/>
+  <path fill="#211e20" d="M42 232h153v17H53zM53 247h25v123H53z"/>
+  <path fill="#4b403a" d="M55 247h16v102H55z"/>
+  <path fill="#71685f" d="M51 349h28v4H51z"/>
+  <path fill="#241f1e" d="M26 225Q53 205 59 179H193v61H32z"/>
+  <path fill="url(#slate)" d="M23 225Q49 208 57 181H193v48Q94 229 23 225"/>
+  <path fill="none" stroke="#b09c83" stroke-width="3" d="M23 224Q100 229 193 228"/>
+  <path fill="#302e30" d="M54 171h139v13H54z"/>
+  <rect x="51" y="166" width="10" height="22" rx="3" fill="#444042"/>
+  <path fill="#211e20" d="M175 180h18v60h-18z" opacity=".3"/>
+ </g>
+ <g id="bracket" fill="#503f35">
+  <path d="M-14 98h28v11H8v10H-8v-10h-6z"/>
+  <path fill="#806856" d="M-6 109H6v6H-6z"/>
+ </g>
+</defs>
+<path stroke="#af9c86" stroke-width="5" stroke-linecap="round" d="M32 373h203m170 0h203"/>
+<use xlink:href="#wing"/>
+<use xlink:href="#wing" transform="translate(640) scale(-1 1)"/>
+<use xlink:href="#post" x="188"/>
+<use xlink:href="#post" x="420"/>
+<path fill="#241f1e" d="M139 94h362l-26 37h-23v37H188v-37h-23z"/>
+<path fill="url(#wood)" d="M193 108h254v49H193z"/>
+<path fill="#211e20" d="M215 111h9v45h-9zM276 111h9v45h-9zM355 111h9v45h-9zM416 111h9v45h-9z"/>
+<rect x="174" y="155" width="292" height="11" rx="2" fill="#493b34"/>
+<use xlink:href="#bracket" x="165"/><use xlink:href="#bracket" x="204"/>
+<use xlink:href="#bracket" x="280"/><use xlink:href="#bracket" x="360"/>
+<use xlink:href="#bracket" x="436"/><use xlink:href="#bracket" x="475"/>
+<path fill="#302522" d="M104 78Q320 99 536 78l-10 18Q320 119 114 96z"/>
+<path fill="url(#slate)" d="M151 35Q320 48 489 35Q501 66 542 79Q320 102 98 79Q139 66 151 35"/>
+<path fill="none" stroke="#baa88f" stroke-width="4" stroke-linecap="round" d="M99 79Q320 102 541 79"/>
+<path fill="#29282a" d="M148 21Q320 35 492 21v17Q320 52 148 38z"/>
+<path stroke="#545255" stroke-width="4" fill="none" d="M148 22Q320 36 492 22"/>
+<g fill="#3b393b"><rect x="144" y="15" width="13" height="29" rx="4"/><rect x="483" y="15" width="13" height="29" rx="4"/></g>
+<g id="mon" fill="none" stroke="#c69e60"><circle cx="320" cy="134" r="16" stroke-width="4"/><rect x="314" y="128" width="12" height="12" stroke-width="3"/></g>
+</svg>

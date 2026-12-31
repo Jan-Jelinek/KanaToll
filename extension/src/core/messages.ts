@@ -18,11 +18,20 @@ export interface Messages {
     Partial<
       Pick<
         Settings,
-        'rows' | 'choiceCount' | 'typedCount' | 'scoring' | 'dailySkip' | 'skipAnimations'
+        | 'kana'
+        | 'choiceCount'
+        | 'typedCount'
+        | 'order'
+        | 'sameKana'
+        | 'scoring'
+        | 'dailySkip'
+        | 'skipAnimations'
+        | 'showAccuracy'
       >
     >,
     undefined,
   ];
+  markSeen: [{ ids: string[]; seen: boolean }, undefined];
   addSite: [{ id: string }, undefined];
   removeSite: [{ id: string }, undefined];
   openSettings: [undefined, undefined];

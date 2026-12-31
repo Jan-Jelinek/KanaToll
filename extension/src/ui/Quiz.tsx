@@ -14,7 +14,7 @@ import {
   type Round,
   type Summary,
 } from '@/core/engine';
-import { meaningOf, romajiOf, ROW_BY_ID } from '@/core/kana';
+import { inTeachingOrder, meaningOf, romajiOf } from '@/core/kana';
 import icon from '@/assets/icon.svg?raw';
 import { send } from '@/core/messages';
 import { minutes, rowName, selectedCount, timeLeft } from './format';
@@ -126,7 +126,7 @@ function focusOnMount() {
 function Start(props: { saved: Saved; onBegin: () => void; onSkip: () => void }) {
   // Rounded up, so it only says 0 when there really is nothing left.
   const left = () => Math.ceil(props.saved.day().balanceMs / MINUTE);
-  const rows = () => props.saved.settings().rows;
+  const selected = () => props.saved.settings().kana;
   const isReady = () => canStart(props.saved.settings());
   let start!: HTMLButtonElement;
   let settings!: HTMLButtonElement;
@@ -146,16 +146,16 @@ function Start(props: { saved: Saved; onBegin: () => void; onSkip: () => void })
       </button>
       <Show when={!isReady()}>
         <p>
-          {canStudy(rows())
+          {canStudy(selected())
             ? 'Add some questions per round in the settings to start.'
             : `Select at least ${MIN_KANA} characters in the settings to start.`}
         </p>
       </Show>
       <ul class="selected" aria-label="What you’re studying">
-        <li>Hiragana {selectedCount('hiragana', rows())}</li>
-        <li>Katakana {selectedCount('katakana', rows())}</li>
-        <Show when={rows().some((id) => ROW_BY_ID.get(id)?.group === 'words')}>
-          <li>Words {selectedCount('both', rows(), 'words')}</li>
+        <li>Hiragana {selectedCount('hiragana', selected())}</li>
+        <li>Katakana {selectedCount('katakana', selected())}</li>
+        <Show when={selected().some(meaningOf)}>
+          <li>Words {selectedCount('both', selected(), 'words')}</li>
         </Show>
       </ul>
       <button class="link" ref={settings} onClick={() => send('openSettings')}>
@@ -368,7 +368,7 @@ function Result(props: {
       <p class="eyebrow">{props.summary.correct} of {props.summary.total} correct</p>
       <h1 class="earned">+{minutes(props.summary.creditedMs)}</h1>
       <Show when={props.summary.creditedMs < props.summary.earnedMs}>
-        <p>You can save up to {cap()} min, so the rest didn’t fit.</p>
+        <p>You can bank up to {cap()} min, so the rest didn’t fit.</p>
       </Show>
       <Show when={props.summary.missed.length > 0}>
         <ul class="missed" aria-label="Missed characters">
@@ -389,7 +389,12 @@ function Result(props: {
             <button
               class="link"
               onClick={() =>
-                send('changeSettings', { rows: [...props.saved.settings().rows, row().id] })
+                send('changeSettings', {
+                  kana: inTeachingOrder([
+                    ...props.saved.settings().kana,
+                    ...row().kana.map((k) => k.id),
+                  ]),
+                })
               }
             >
               Add {rowName(row())} ({row().kana.map((k) => k.id).join(' ')})

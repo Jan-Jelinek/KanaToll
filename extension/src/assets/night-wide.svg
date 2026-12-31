@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-640 0 3200 182">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#111823"/>
+      <stop offset=".8" stop-color="#31475a"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset=".3" stop-color="#ffe2b3" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#ffe2b3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="150" x2="860">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <!-- Blurred much more sideways, so the fog lies in drifts. -->
+    <filter id="fog" filterUnits="userSpaceOnUse" x="-640" y="0" width="3200" height="182">
+      <feGaussianBlur stdDeviation="34 7"/>
+    </filter>
+    <!-- Fades out behind the title, and is see-through below the hills. -->
+    <mask id="land" maskUnits="userSpaceOnUse" x="-640" y="0" width="3200" height="182">
+      <path fill="url(#fade)" d="M-640 0h3200v124Q2330 132 2100 122 1800 109 1500 109
+        1380 109 1280 133 1100 176 950 176 800 176 640 150 420 128 0 128H-640z"/>
+    </mask>
+  </defs>
+  <g mask="url(#land)">
+    <path fill="url(#sky)" d="M-640 0h3200v182H-640z"/>
+    <g fill="#dfe8f2">
+      <circle cx="505" cy="42" r=".8"/><circle cx="569" cy="74" r=".8"/>
+      <circle cx="645" cy="25" r="1"/><circle cx="676" cy="72" r=".8"/>
+      <circle cx="746" cy="51" r="1"/><circle cx="801" cy="22" r=".8"/>
+      <circle cx="951" cy="21" r="1"/><circle cx="1099" cy="66" r="1"/>
+      <circle cx="1188" cy="81" r=".8"/><circle cx="1233" cy="24" r="1"/>
+      <circle cx="1330" cy="58" r=".8"/><circle cx="1422" cy="30" r="1"/>
+      <circle cx="1540" cy="70" r=".8"/><circle cx="1655" cy="26" r="1"/>
+      <circle cx="1790" cy="52" r=".8"/><circle cx="1930" cy="34" r="1"/>
+      <circle cx="2110" cy="22" r=".8"/><circle cx="2320" cy="40" r="1"/>
+    </g>
+    <circle fill="url(#glow)" cx="1046" cy="86" r="80"/>
+    <circle fill="#ffe2b3" cx="1046" cy="86" r="29"/>
+    <path fill="#485d70" d="M440 140 570 100 614 117 722 74 740 79 756 78 850 116 880 124 925 112
+      1000 140 1070 128 1160 84 1187 95 1228 71 1290 92 1360 70 1450 96 1560 56 1610 68
+      1700 92 1820 58 1900 76 2040 50 2160 84 2300 52 2560 84V182H440z"/>
+    <path fill="#30465a" d="M400 142 570 116 620 127 700 104 830 150 925 128 985 146 1085 147
+      1175 152 1280 106 1400 94 1520 82 1660 100 1800 84 2000 98 2200 80 2560 100V182H400z"/>
+    <!-- One bank at the foot of the mountains, behind the dark hill... -->
+    <path filter="url(#fog)" fill="none" stroke="#b9cddb" stroke-opacity=".5" stroke-width="30"
+      d="M420 134Q640 134 800 150T1010 152 1170 138Q1300 106 1480 94T1900 100 2560 104"/>
+    <path fill="#1a2939" d="M380 132Q640 132 800 163T1010 164 1170 146Q1300 108 1480 98
+      T1900 104 2560 108V182H380z"/>
+    <!-- ...and thinner drifts in front of it. -->
+    <g filter="url(#fog)" fill="#b9cddb" fill-opacity=".34">
+      <ellipse cx="720" cy="154" rx="130" ry="7"/>
+      <ellipse cx="935" cy="164" rx="150" ry="11"/>
+      <ellipse cx="1160" cy="155" rx="120" ry="8"/>
+      <ellipse cx="1420" cy="114" rx="150" ry="7"/>
+      <ellipse cx="1800" cy="108" rx="200" ry="7"/>
+      <ellipse cx="2250" cy="112" rx="200" ry="7"/>
+    </g>
+  </g>
+</svg>

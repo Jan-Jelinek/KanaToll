@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, MINUTE, restore, rollover } from '../src/core/engine';
+import { initialState, restore } from '../src/core/engine';
 import * as S from '../src/core/sites';
 
 const NOON = new Date(2026, 11, 27, 12).getTime();
-const site = (id: string, patch: Partial<S.Site> = {}): S.Site => ({
-  id,
-  addedOn: 'earlier',
-  leaving: false,
-  ...patch,
-});
+const site = (id: string): S.Site => ({ id });
 
 describe('reading an address', () => {
   it.each([
@@ -67,32 +62,26 @@ describe('YouTube Shorts', () => {
 });
 
 describe('changing the list', () => {
-  it('adds once, and re-adding cancels a removal', () => {
-    const list = S.addSite([], 'example.com', 'today');
-    expect(S.addSite(list, 'example.com', 'today')).toHaveLength(1);
-    const [again] = S.addSite([site('example.com', { leaving: true })], 'example.com', 'today');
-    expect(again).toMatchObject({ leaving: false, addedOn: 'earlier' });
-  });
-  it('makes removal wait, except on the day it was added or before any answers', () => {
-    const old = [site('example.com')];
-    expect(S.removeSite(old, 'example.com', 'today', false)[0]!.leaving).toBe(true);
-    expect(S.removeSite(old, 'example.com', 'today', true)).toEqual([]);
-    expect(S.removeSite([site('example.com', { addedOn: 'today' })], 'example.com', 'today', false)).toEqual([]);
-  });
-  it('unlocks when the next day starts', () => {
-    const state = initialState(NOON);
-    state.settings = { ...state.settings, sites: [site('x.com', { leaving: true }), site('reddit.com')] };
-    expect(rollover(state, NOON + MINUTE).settings.sites).toHaveLength(2);
-    expect(rollover(state, NOON + 24 * 60 * MINUTE).settings.sites.map((s) => s.id)).toEqual(['reddit.com']);
+  it('adds once, and removes right away', () => {
+    const list = S.addSite([site('x.com')], 'example.com');
+    expect(list).toEqual([site('x.com'), site('example.com')]);
+    expect(S.addSite(list, 'x.com')).toEqual(list);
+    expect(S.addSite(list, 'x.com')).not.toBe(list);
+    expect(S.removeSite(list, 'x.com')).toEqual([site('example.com')]);
+    expect(S.removeSite(list, 'reddit.com')).toEqual(list);
   });
   it('gives settings saved by the first version the default site', () => {
     const { sites, ...old } = initialState(NOON).settings;
     const state = restore({ settings: { ...old, choiceCount: 3 } as never }, NOON);
     expect(state.settings).toMatchObject({ choiceCount: 3, sites });
   });
-  it('keeps sites saved before ids were called ids', () => {
-    const old = { sites: [{ domain: 'reddit.com', addedOn: 'earlier', leaving: true }] };
-    const { sites } = restore({ settings: old as never }, NOON).settings;
-    expect(sites).toEqual([site('reddit.com', { leaving: true })]);
+  it('reads older lists, without the sites that were waiting to be removed', () => {
+    const old = {
+      sites: [
+        { domain: 'reddit.com', addedOn: 'earlier', leaving: false },
+        { id: 'x.com', addedOn: 'earlier', leaving: true },
+      ],
+    };
+    expect(restore({ settings: old as never }, NOON).settings.sites).toEqual([site('reddit.com')]);
   });
 });

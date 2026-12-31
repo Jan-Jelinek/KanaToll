@@ -16,6 +16,7 @@ const seeded = (seed: number) => () => {
 };
 const TYPED = { choiceCount: 0, typedCount: 5 };
 const CHOICE = { choiceCount: 5, typedCount: 0 };
+const kanaIn = (rows: string[]) => ROWS.filter((row) => rows.includes(row.id)).flatMap((row) => row.kana.map((k) => k.id));
 const fresh = (patch: Partial<typeof DEFAULT_SETTINGS> = {}): E.State => {
   const state = E.initialState(NOON);
   return { ...state, settings: { ...state.settings, ...patch } };
@@ -122,6 +123,13 @@ describe('settings saved by an older version', () => {
     expect(restore({ mode: 'choice' }).settings).toMatchObject(CHOICE);
     expect(restore({ mode: 'mixed' }).settings).toMatchObject({ choiceCount: 5, typedCount: 5 });
   });
+  it('turns whole columns into their characters', () => {
+    const { settings } = restore({ rows: ['hiragana-ya-basic', 'gone', 'katakana-words'] });
+    expect(settings.kana).toEqual(kanaIn(['hiragana-ya-basic', 'katakana-words']));
+    expect(settings).not.toHaveProperty('rows');
+    expect(restore({ rows: [] }).settings.kana).toEqual([]);
+    expect(E.restore({}, NOON).settings.kana).toEqual(kanaIn(['hiragana-a-basic', 'hiragana-ka-basic']));
+  });
   it('applies anything that was still waiting for the next day', () => {
     expect(restore({ preset: 'brutal', nextPreset: 'chill' }).settings.scoring).toEqual(PRESETS.casual);
     const { settings } = restore({ scoring: PRESETS.regular, nextScoring: { typedRight: 15 } });
@@ -210,15 +218,86 @@ describe('rounds', () => {
     }
   });
   it.each([[1, 0], [0, 1], [3, 5], [5, 2], [20, 20]])('handles %i multiple choice and %i typed', (choiceCount, typedCount) => {
-    for (const rows of [['hiragana-ya-basic'], DEFAULT_SETTINGS.rows]) {
+    for (const rows of [['hiragana-ya-basic'], ['hiragana-a-basic', 'hiragana-ka-basic']]) {
       for (let seed = 0; seed < 20; seed++) {
-        const { questions, intro } = E.startRound(fresh({ choiceCount, typedCount, rows }), NOON, seeded(seed)).round!;
+        const { questions, intro } = E.startRound(fresh({ choiceCount, typedCount, kana: kanaIn(rows) }), NOON, seeded(seed)).round!;
         expect(questions.filter((q) => q.options)).toHaveLength(choiceCount);
         expect(questions).toHaveLength(choiceCount + typedCount);
         expect(intro.length).toBeLessThanOrEqual(5);
         questions.forEach((q, i) => expect(q.id).not.toBe(questions[i + 1]?.id));
       }
     }
+  });
+  const ORDERS = ['choiceFirst', 'typedFirst', 'alternating', 'random'] as const;
+  const shape = (patch: Partial<typeof DEFAULT_SETTINGS>, seed = 1) =>
+    E.startRound(fresh(patch), NOON, seeded(seed)).round!.questions.map((q) => (q.options ? 'c' : 't')).join('');
+  it('follows the order you chose', () => {
+    expect(shape({ order: 'typedFirst' })).toBe('tttttccccc');
+    expect(shape({ order: 'alternating' })).toBe('ctctctctct');
+    expect(shape({ order: 'alternating', choiceCount: 3, typedCount: 4 })).toBe('tctctct');
+    expect(shape({ order: 'alternating', choiceCount: 4, typedCount: 1 })).toBe('ctccc');
+    expect(shape({ order: 'alternating', choiceCount: 0, typedCount: 3 })).toBe('ttt');
+    const random = Array.from({ length: 20 }, (_, seed) => shape({ order: 'random' }, seed));
+    expect(new Set(random).size).toBeGreaterThan(10);
+    expect(random.every((types) => [...types].sort().join('') === 'ccccc' + 'ttttt')).toBe(true);
+  });
+  it.each(ORDERS)('%s: never the same one twice in a row, with either choice of characters', (order) => {
+    for (const kana of [kanaIn(['hiragana-ya-basic']), ['あ', 'い', 'う', 'え'], DEFAULT_SETTINGS.kana]) {
+      for (const [choiceCount, typedCount] of [[5, 5], [3, 5], [8, 3], [20, 20]] as const) {
+        for (const sameKana of [true, false]) {
+          for (let seed = 0; seed < 10; seed++) {
+            const { questions } = E.startRound(fresh({ kana, order, choiceCount, typedCount, sameKana }), NOON, seeded(seed)).round!;
+            expect(questions.filter((q) => q.options)).toHaveLength(choiceCount);
+            expect(questions).toHaveLength(choiceCount + typedCount);
+            questions.forEach((q, i) => expect(q.id).not.toBe(questions[i + 1]?.id));
+          }
+        }
+      }
+    }
+  });
+  it.each(ORDERS)('%s: types the same characters, or all different ones', (order) => {
+    const known = kanaIn(ROWS.filter((r) => r.script === 'hiragana' && r.group === 'basic').map((r) => r.id));
+    const cards = Object.fromEntries(known.map((id) => [id, { srs: srs.review(undefined, true, NOON), recent: [true] }]));
+    for (let seed = 0; seed < 20; seed++) {
+      const asked = (sameKana: boolean) => {
+        const { questions } = E.startRound({ ...fresh({ kana: known, order, sameKana }), cards }, NOON, seeded(seed)).round!;
+        return [questions.filter((q) => q.options), questions.filter((q) => !q.options)].map((half) => half.map((q) => q.id).sort());
+      };
+      const [choice, typed] = asked(true);
+      expect(typed).toEqual(choice);
+      expect(new Set(asked(false).flat()).size).toBe(10);
+    }
+  });
+  it('separate characters still start with what you missed', () => {
+    let state = E.startRound(fresh({ ...TYPED, kana: kanaIn(['hiragana-a-basic', 'hiragana-ka-basic']) }), NOON, seeded(1));
+    const missed = state.round!.questions[0]!.id;
+    state = E.answer(state, 'nope', NOON, srs).state;
+    state = { ...state, settings: { ...state.settings, choiceCount: 1, typedCount: 1, sameKana: false } };
+    for (let seed = 0; seed < 10; seed++) {
+      expect(E.startRound(state, NOON + MIN, seeded(seed)).round!.questions.map((q) => q.id)).toContain(missed);
+    }
+  });
+  it('skips the introduction for characters marked as seen', () => {
+    const state = E.markSeen(fresh(), DEFAULT_SETTINGS.kana.slice(0, 9), true);
+    const { round } = E.startRound(state, NOON, seeded(1));
+    expect(round!.intro).toEqual([]);
+    expect(new Set(round!.questions.map((q) => q.id)).size).toBe(5);
+    const after = E.answer({ ...state, round }, 'nope', NOON, srs).state;
+    expect(after.cards[round!.questions[0]!.id]).toMatchObject({ recent: [false], srs: { dueAt: expect.any(Number) } });
+    expect(E.markSeen(state, DEFAULT_SETTINGS.kana, false).cards).toEqual({});
+  });
+  it('introduces characters marked as new again, without losing progress', () => {
+    const played = play(fresh({ ...TYPED, kana: ['あ', 'い', 'う'] }), 1).state;
+    const state = E.markSeen(played, ['あ', 'い', 'う', 'え'], false);
+    expect(Object.keys(state.cards)).toHaveLength(3);
+    expect(E.accuracyOf(['あ'], state.cards)).toBe(E.accuracyOf(['あ'], played.cards));
+    const started = E.startRound(state, NOON + MIN, seeded(2));
+    expect(started.round!.intro.sort()).toEqual(['あ', 'い', 'う']);
+    const { id } = started.round!.questions[0]!;
+    const after = E.answer(started, romajiOf(id), NOON + MIN, srs).state;
+    expect(E.isNew(id, after.cards)).toBe(false);
+    expect(after.cards[id]!.recent).toEqual([...played.cards[id]!.recent, true].slice(-5));
+    expect(E.markSeen(state, ['あ', 'い', 'う'], true).cards).toEqual(played.cards);
   });
   it('needs at least one question', () => {
     const none = fresh({ choiceCount: 0, typedCount: 0 });
@@ -229,8 +308,8 @@ describe('rounds', () => {
     for (const row of ROWS) {
       for (let seed = 0; seed < 5; seed++) {
         // Small columns can't be studied alone, so pair them with the vowels.
-        const rows = E.canStudy([row.id]) ? [row.id] : [row.id, 'hiragana-a-basic'];
-        const { round } = E.startRound(fresh({ ...CHOICE, rows }), NOON, seeded(seed));
+        const rows = E.canStudy(kanaIn([row.id])) ? [row.id] : [row.id, 'hiragana-a-basic'];
+        const { round } = E.startRound(fresh({ ...CHOICE, kana: kanaIn(rows) }), NOON, seeded(seed));
         round!.questions.forEach((q, i) => {
           expect(new Set(q.options).size).toBe(4);
           expect(q.options!.filter((o) => E.isRight(q, o))).toHaveLength(1);
@@ -240,17 +319,31 @@ describe('rounds', () => {
     }
   });
   it('only starts a round when there is enough to ask', () => {
-    const roundWith = (rows: string[]) => E.startRound(fresh({ ...TYPED, rows }), NOON, seeded(1)).round;
+    const roundWith = (rows: string[]) => E.startRound(fresh({ ...TYPED, kana: kanaIn(rows) }), NOON, seeded(1)).round;
     expect(roundWith([])).toBeNull();
     expect(roundWith(['hiragana-n-basic'])).toBeNull();
     expect(roundWith(['hiragana-wa-basic'])).toBeNull();
     expect(roundWith(['hiragana-wa-basic', 'hiragana-n-basic'])?.questions).toHaveLength(5);
   });
+  it('only asks about the characters you picked, whole column or not', () => {
+    const kana = ['し', 'つ', 'ン'];
+    for (let seed = 0; seed < 20; seed++) {
+      const { questions } = E.startRound(fresh({ kana, choiceCount: 5, typedCount: 5 }), NOON, seeded(seed)).round!;
+      expect(questions.every((q) => kana.includes(q.id))).toBe(true);
+      for (const q of questions) if (q.options) expect(new Set(q.options).size).toBe(4);
+    }
+    expect(E.canStudy(kana.slice(1))).toBe(false);
+  });
+  it('suggests the next untouched column when only part of one is picked', () => {
+    let state = fresh({ ...TYPED, kana: ['あ', 'い', 'か'] });
+    for (let i = 0; i < 3; i++) state = play(state, 0, NOON + i * MIN).state;
+    expect(E.suggestRow(state.settings, state.cards)?.id).toBe('hiragana-sa-basic');
+  });
   it('suggests nothing when nothing is selected', () => {
-    expect(E.suggestRow({ ...fresh().settings, rows: [] }, {})).toBeNull();
+    expect(E.suggestRow({ ...fresh().settings, kana: kanaIn([]) }, {})).toBeNull();
   });
   it('suggests the next row once everything selected is solid', () => {
-    let state = fresh({ ...TYPED, rows: ['hiragana-a-basic'] });
+    let state = fresh({ ...TYPED, kana: kanaIn(['hiragana-a-basic']) });
     for (let i = 0; i < 2; i++) state = play(state, 0, NOON + i * MIN).state;
     expect(E.suggestRow(state.settings, state.cards)).toBeNull();
     state = play(state, 0, NOON + 3 * MIN).state;
@@ -275,7 +368,7 @@ describe('words', () => {
     const words = wordsIn(id);
     for (let seed = 0; seed < 30; seed++) {
       // With both lists on, the options still come from the word's own list.
-      const all = fresh({ rows: ['hiragana-words', 'katakana-words'] });
+      const all = fresh({ kana: kanaIn(['hiragana-words', 'katakana-words']) });
       const other = Object.fromEntries(ROWS.filter((r) => r.group === 'words' && r.id !== id).flatMap((r) => r.kana)
         .map((k) => [k.id, { srs: srs.review(undefined, true, NOON), recent: [true] }]));
       const questions = E.startRound({ ...all, cards: other }, NOON, seeded(seed)).round!.questions.filter((q) => words.some((w) => w.id === q.id));
@@ -308,20 +401,20 @@ describe('words', () => {
   });
   it('never turns up as an option for a single character', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const { round } = E.startRound(fresh({ ...CHOICE, rows: ['hiragana-ya-basic', ...WORDS] }), NOON, seeded(seed));
+      const { round } = E.startRound(fresh({ ...CHOICE, kana: kanaIn(['hiragana-ya-basic', ...WORDS]) }), NOON, seeded(seed));
       for (const q of round!.questions.filter((q) => q.id.length === 1)) {
         expect(q.options!.every((o) => o.length <= 3)).toBe(true);
       }
     }
   });
   it('is left out of the suggestions, and does not hold them up', () => {
-    let state = fresh({ ...TYPED, rows: ['hiragana-a-basic'] });
+    let state = fresh({ ...TYPED, kana: kanaIn(['hiragana-a-basic']) });
     for (let i = 0; i < 3; i++) state = play(state, 0, NOON + i * MIN).state;
     const rows = ROWS.filter((r) => r.script === 'hiragana' && r.group !== 'words').map((r) => r.id);
-    expect(E.suggestRow({ ...state.settings, rows: ['hiragana-a-basic', ...WORDS] }, state.cards)?.id).toBe('hiragana-ka-basic');
-    expect(E.suggestRow({ ...state.settings, rows: WORDS }, state.cards)).toBeNull();
+    expect(E.suggestRow({ ...state.settings, kana: kanaIn(['hiragana-a-basic', ...WORDS]) }, state.cards)?.id).toBe('hiragana-ka-basic');
+    expect(E.suggestRow({ ...state.settings, kana: kanaIn(WORDS) }, state.cards)).toBeNull();
     const solid = Object.fromEntries([...KANA_BY_ID.keys()].map((id) => [id, { srs: state.cards['あ']!.srs, recent: [true, true, true] }]));
-    expect(E.suggestRow({ ...state.settings, rows }, solid)?.id).toBe('katakana-a-basic');
+    expect(E.suggestRow({ ...state.settings, kana: kanaIn(rows) }, solid)?.id).toBe('katakana-a-basic');
   });
 });
 
