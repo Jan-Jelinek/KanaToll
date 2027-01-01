@@ -1,1 +1,365 @@
 @import 'tailwindcss';
+@import '@fontsource/kaisei-tokumin/latin-800.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+
+/* The textbook style for the kana. Only the three files that hold them, out of about 120. */
+@font-face {
+  font-family: 'Klee One';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/klee-one/files/klee-one-japanese-600-normal-1.woff2') format('woff2');
+  unicode-range: U+3041-307F, U+3081-3093, U+30A1-30E1, U+30E3-30FE;
+}
+@font-face {
+  font-family: 'Klee One';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/klee-one/files/klee-one-japanese-600-normal-4.woff2') format('woff2');
+  unicode-range: U+30E2;
+}
+@font-face {
+  font-family: 'Klee One';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/klee-one/files/klee-one-japanese-600-normal-5.woff2') format('woff2');
+  unicode-range: U+3080;
+}
+
+@theme {
+  --font-sans: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
+  --font-sign: 'Kaisei Tokumin', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-kana: 'Klee One', 'YuKyokasho', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+
+  /* Night, from the settings page. */
+  --color-night: #0f131b;
+  --color-ink: #e8ecf4;
+  --color-soft: #a9b4c9;
+  --color-line: #2e3747;
+  --color-moon: #ffe2b3;
+  --color-red: #ff7a63;
+  /* Kana practice paper. */
+  --color-paper: #eef2f9;
+  --color-guide: #a9bfe0;
+  --color-sumi: #1b2333;
+  /* The gate's timber. */
+  --color-timber: #2a2422;
+  --color-board: #b8946a;
+  --color-brand: #2b1d12;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    background: var(--color-night);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-sign);
+    font-weight: 800;
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid #8fb0ff;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@utility page-width {
+  width: min(1180px, 100% - 40px);
+  margin-inline: auto;
+}
+
+@utility button-main {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 6px;
+  background: var(--color-moon);
+  color: var(--color-timber);
+  font-weight: 700;
+
+  &:hover {
+    background: #fff0d6;
+  }
+}
+
+/* The gate. Everything is measured in the drawing's own 640 by 400. */
+.gate {
+  position: relative;
+  aspect-ratio: 640 / 400;
+
+  > img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .landscape {
+    left: -250%;
+    top: -125%;
+    width: 600%;
+  }
+
+  .timber {
+    inset: 0;
+    width: 100%;
+  }
+}
+
+.passage {
+  position: absolute;
+  left: 34.2%;
+  top: 41%;
+  width: 31.6%;
+  height: 52.3%;
+  container-type: size;
+  perspective: 1100px;
+  /* What you get to see once it opens: morning. */
+  background:
+    linear-gradient(#8c7355, #c49a68) center bottom / 100% 17% no-repeat,
+    radial-gradient(90% 70% at 50% 82%, #fff6df, #ffd592 45%, #e58f5a 100%);
+}
+
+.light {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 90%;
+  height: 90%;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, rgb(255 201 128 / 0.5), transparent);
+  opacity: 0;
+  transition: opacity 0.9s 0.25s;
+  pointer-events: none;
+
+  .open & {
+    opacity: 1;
+  }
+}
+
+.door {
+  position: absolute;
+  inset: 0 50% 0 0;
+  transform-origin: left;
+  background:
+    linear-gradient(#171314, #171314) 0 14% / 100% 5% no-repeat,
+    linear-gradient(#171314, #171314) 0 86% / 100% 5% no-repeat,
+    repeating-linear-gradient(90deg, #1c1716 0 1.5cqw, transparent 1.5cqw 12.5cqw),
+    linear-gradient(#5b4a40, #3b302b);
+  box-shadow: inset 0 0 0 1cqw #241d1b;
+  transition: transform 1s 0.25s cubic-bezier(0.5, 0, 0.2, 1);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 5cqw;
+    top: 46%;
+    width: 7cqw;
+    aspect-ratio: 1;
+    border: 1.2cqw solid #c69e60;
+    border-radius: 50%;
+  }
+
+  & + & {
+    inset: 0 0 0 50%;
+    transform-origin: right;
+
+    &::after {
+      right: auto;
+      left: 5cqw;
+    }
+  }
+
+  .open & {
+    transform: rotateY(82deg);
+  }
+
+  .open & + & {
+    transform: rotateY(-82deg);
+  }
+}
+
+/* A square of practice paper, pinned across both doors. */
+.toll {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-guide);
+  background:
+    repeating-linear-gradient(90deg, var(--color-guide) 0 5px, transparent 5px 10px) center / 100%
+      1px no-repeat,
+    repeating-linear-gradient(0deg, var(--color-guide) 0 5px, transparent 5px 10px) center / 1px
+      100% no-repeat,
+    #fff;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  color: var(--color-sumi);
+  font: 600 48cqw / 1 var(--font-kana);
+  transition:
+    opacity 0.25s 0.35s,
+    scale 0.25s 0.35s;
+
+  .open & {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+
+/* Japanese teachers circle right answers in red. */
+.maru {
+  position: absolute;
+  inset: 3%;
+  fill: none;
+  stroke: #c9341f;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 300;
+  animation: draw 0.25s ease-out;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 300;
+  }
+}
+
+/* The toll rates hang on a kosatsu, the roofed board that announced the rules at a checkpoint. */
+.board {
+  position: relative;
+  padding: 40px clamp(20px, 5vw, 48px) 36px;
+  border: 10px solid #4b3a2c;
+  background:
+    repeating-linear-gradient(0deg, rgb(70 42 18 / 0.16) 0 1px, transparent 1px 7px),
+    linear-gradient(100deg, #c5a176, #b08b61 60%, #bd986d);
+  color: var(--color-brand);
+}
+
+.roof {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: calc(100% + 56px);
+  max-width: none;
+  margin: 0 -28px -8px;
+}
+
+/* A practice sheet. Characters you haven't picked are grey, like the ones you trace. */
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--color-guide);
+  background: #fff;
+
+  button {
+    position: relative;
+    grid-column: var(--vowel);
+    grid-row: var(--line);
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1px solid var(--color-guide);
+    background:
+      repeating-linear-gradient(90deg, rgb(169 191 224 / 0.6) 0 4px, transparent 4px 8px) center /
+        100% 1px no-repeat,
+      repeating-linear-gradient(0deg, rgb(169 191 224 / 0.6) 0 4px, transparent 4px 8px) center /
+        1px 100% no-repeat;
+    color: #b3bfd3;
+    font: 600 clamp(30px, 9vw, 46px) / 1 var(--font-kana);
+    transition: color 0.15s;
+
+    &:hover {
+      color: #6d7d9a;
+    }
+
+    &[aria-pressed='true'] {
+      color: var(--color-sumi);
+    }
+  }
+
+  small {
+    position: absolute;
+    right: 5px;
+    bottom: 3px;
+    font: 700 12px / 1.2 var(--font-sans);
+    color: #566079;
+  }
+
+  /* Wide enough for the traditional order: columns, read from right to left. */
+  @media (width >= 60rem) {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    direction: rtl;
+
+    button {
+      grid-column: var(--line);
+      grid-row: var(--vowel);
+    }
+
+    small {
+      direction: ltr;
+    }
+  }
+}
+
+/* Name plates on a rail, like the ones that show who belongs to a dojo. */
+.plates {
+  display: flex;
+  gap: clamp(4px, 1.2vw, 14px);
+  padding: 0 clamp(6px, 1.5vw, 18px);
+  border-top: 12px solid #4b3a2c;
+
+  li {
+    flex: 1;
+    max-width: 74px;
+    height: 252px;
+    display: flex;
+    align-items: center;
+    padding-top: 26px;
+    background:
+      radial-gradient(circle at 50% 14px, #2a1c10 0 4px, transparent 4.5px),
+      repeating-linear-gradient(90deg, rgb(70 42 18 / 0.14) 0 1px, transparent 1px 6px),
+      linear-gradient(#caa67b, #b38e64);
+    box-shadow: 0 10px 18px rgb(0 0 0 / 0.4);
+    color: var(--color-brand);
+    font: 800 clamp(17px, 2.2vw, 23px) / 1 var(--font-sign);
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+  }
+
+  li:nth-child(even) {
+    margin-top: 5px;
+  }
+
+  .blank {
+    background-color: transparent;
+    opacity: 0.55;
+  }
+}

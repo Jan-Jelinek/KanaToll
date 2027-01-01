@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="59 28 249 386">
+  <!-- The coin from the icon. The characters are 寛永通寳, the usual coin of the time, in Kaisei
+       Tokumin (SIL Open Font License). -->
+  <style>
+    svg { --rim: #8fb0c5; --field: #2b4356; --edge: #3d566a; }
+    .bronze { --rim: #d3a877; --field: #4e3524; --edge: #7d5a3a; }
+    .rim { fill: var(--rim); }
+    .field { fill: var(--field); }
+    .outline { fill: #0b1119; stroke: #0b1119; stroke-width: 4; }
+    .edge { fill: var(--edge); stroke: var(--edge); stroke-width: 2; }
+  </style>
+  <defs>
+    <path id="blank" fill-rule="evenodd" vector-effect="non-scaling-stroke" d="M0-31a31 31 0 1 1 0 62 31 31 0 1 1 0-62M-8-8H8V8H-8Z"/>
+    <g id="back" fill-rule="evenodd">
+      <path class="rim" d="M0-31a31 31 0 1 1 0 62 31 31 0 1 1 0-62M-8-8H8V8H-8Z"/>
+      <path class="field" d="M0-25a25 25 0 1 1 0 50 25 25 0 1 1 0-50M-10-10H10V10H-10Z"/>
+    </g>
+    <g id="front">
+      <use href="#back"/>
+      <g class="rim">
+        <path transform="translate(0 -17) scale(.122)" d="M15 15L15 5Q15 3 15 1Q15-1 15-3L-19-3L-19 3L3 3Q3 1 5 0Q6-1 7-1Q9-1 10 1Q12 2 12 3Q12 5 10 6Q9 7 7 7L-19 7L-19 12L3 12Q3 10 5 9Q6 9 7 9Q9 9 10 10Q12 11 12 12Q12 14 10 15Q9 16 7 16L-19 16L-19 21L11 21Q14 21 15 19Q15 17 15 15M49 35Q49 38 47 40Q44 42 42 43Q37 45 32 46Q26 47 21 47Q18 47 14 46Q11 46 8 45Q4 44 2 41Q0 39 0 35L0 25L-13 25Q-10 27-8 28Q-5 29-3 30Q-7 35-12 38Q-18 41-24 43Q-30 45-36 46Q-39 47-41 47Q-44 47-47 47Q-47 47-48 47Q-49 47-49 46Q-49 45-48 45Q-47 45-46 44Q-45 44-45 44Q-40 42-34 40Q-29 37-24 34Q-20 30-17 25L-31 25L-31-7L2-7Q2-9 3-10Q3-12 3-13L-8-13L-8-10L-19-10L-19-13L-48-13L-48-18L-19-18L-20-27L-8-28L-8-18L4-18L5-29L18-27L16-18L35-18Q36-20 37-21Q39-23 41-23Q43-23 45-22Q47-20 47-18Q47-16 45-14Q43-13 41-13L14-13Q13-12 12-10Q11-9 9-7L28-7L28 12Q28 18 27 21Q25 24 21 25Q18 26 13 26L13 35Q13 37 14 38Q15 39 18 39Q20 40 22 40Q24 40 25 40Q32 40 39 39Q38 38 37 37Q37 36 37 35Q37 32 39 31Q41 29 43 29Q46 29 47 31Q49 33 49 35M44-34Q44-33 43-31Q41-29 39-27Q36-26 34-24Q31-23 29-22Q26-21 25-21Q24-21 24-22Q24-23 25-24Q25-26 26-28Q26-30 27-31L-29-31L-29-21L-41-21L-41-36L-7-36Q-8-39-8-42Q-9-44-9-47Q-7-47-5-47Q-2-47 0-47Q1-47 3-47Q5-47 7-47Q9-46 9-45Q9-44 8-43Q7-41 6-39Q4-37 4-36L42-36Q43-36 44-36Q44-35 44-34"/>
+        <path transform="translate(0 17) scale(.122)" d="M-45-8L-8-8Q-9-1-13 6Q-16 13-21 19Q-24 22-27 25Q-30 28-34 31Q-36 32-38 33Q-41 34-43 35Q-46 36-48 36Q-49 36-49 35Q-49 35-48 34Q-47 33-45 32Q-44 31-43 30Q-42 29-42 29Q-38 25-34 20Q-30 14-28 8Q-25 2-23-3L-45-3L-45-8M49 32Q49 34 47 36Q45 37 43 37Q41 37 39 36Q37 36 36 35Q29 31 23 25Q18 20 13 13Q8 6 5 0Q5 7 5 15Q5 22 5 30Q5 35 4 39Q4 43 1 46Q-2 48-8 48Q-10 48-12 48Q-14 47-16 46Q-17 46-18 45Q-20 44-22 43Q-23 42-25 41Q-26 40-26 40Q-26 39-25 39Q-24 39-23 39Q-22 39-22 39Q-20 40-18 40Q-16 40-15 40Q-11 40-10 39Q-8 37-8 35Q-8 32-8 30L-8-20L-32-20L-32-25L5-25L5-5Q12-10 19-15Q25-20 30-26Q31-26 33-24Q35-23 37-21Q39-19 40-18Q41-16 41-15Q41-15 40-14Q39-13 37-13Q36-12 34-12Q26-9 17-6Q19 0 23 6Q26 13 30 19Q34 25 38 29Q39 28 40 27Q42 26 43 26Q45 26 47 28Q49 30 49 32M9-31Q9-31 8-30Q8-29 7-29Q6-29 4-30Q3-30 2-30Q-1-31-3-32Q-6-32-9-33Q-12-34-16-34Q-19-35-23-36Q-22-37-21-39Q-19-42-18-44Q-17-46-16-47Q-15-48-14-48Q-13-48-9-46Q-6-45-2-43Q1-41 3-38Q6-36 7-34Q9-32 9-31"/>
+        <path transform="translate(17 0) scale(.122)" d="M-3 2L5 2L5-6L-3-6L-3 2M-3-11L5-11L5-19L-3-19L-3-11M50 32Q50 36 47 38Q44 40 40 41Q37 42 32 43Q28 44 24 44Q20 45 17 45Q10 45 5 44Q-1 43-5 41Q-10 39-15 36Q-19 33-25 29Q-25 29-27 28Q-28 27-29 27Q-30 27-31 28Q-32 28-33 29Q-34 31-35 34Q-37 36-38 38Q-38 39-38 39Q-39 40-39 40Q-39 41-40 41Q-40 41-41 41Q-42 41-43 40Q-44 39-46 37Q-47 35-48 34Q-49 32-50 31Q-49 31-47 30Q-45 29-43 28Q-41 27-39 26Q-38 25-37 24Q-36 24-36 21Q-35 19-34 15Q-34 12-33 9Q-33 5-33 2Q-33 0-33-2L-47-2L-47-7L-19-7Q-19 1-22 8Q-24 16-29 22Q-27 22-25 23Q-23 23-21 24Q-14 27-9 29Q-3 32 3 33Q9 35 15 36Q21 36 29 36Q32 36 34 36Q37 36 40 36Q39 35 39 34Q38 33 38 32Q38 30 40 29Q42 27 45 27Q47 27 48 29Q50 30 50 32M-21-27Q-21-25-23-25Q-24-25-27-26Q-29-27-32-28Q-36-29-38-30Q-41-31-43-31L-35-42Q-35-42-34-43Q-34-43-33-43Q-32-43-31-42Q-29-41-28-39Q-27-38-25-36Q-24-34-24-34Q-23-33-23-32Q-22-31-22-29Q-21-28-21-27M39-24L39 16Q39 20 39 23Q38 26 36 28Q34 30 29 30Q27 30 25 28Q22 27 20 25Q18 23 17 21Q16 21 16 21Q16 21 16 21Q16 20 17 20Q17 20 18 20Q19 21 21 21Q23 22 25 22Q27 22 27 20Q27 19 27 18Q27 8 27-1Q27-10 27-19L16-19L16-11L17-11Q18-12 19-13Q20-14 22-14Q23-14 25-13Q26-12 26-10Q26-9 24-7Q23-6 22-6L16-6L16 2L17 2Q18 1 19 0Q20-1 22-1Q23-1 25 0Q26 1 26 3Q26 5 24 6Q23 7 22 7L16 7L16 27L5 27L5 7L-3 7L-3 26L-15 26L-15-24L8-24Q4-26 1-27Q-2-28-6-30Q-7-30-7-31Q-7-31-6-32Q-6-32-6-32Q-4-34-2-35Q0-37 2-38Q7-35 11-31Q13-33 15-35Q17-37 18-40L-18-40L-18-45L36-45Q37-45 37-44Q37-42 36-40Q35-38 34-37Q30-34 25-31Q19-29 14-27Q15-26 16-24"/>
+        <path transform="translate(-17 0) scale(.122)" d="M17 20Q17 16 17 12Q17 9 17 5L-19 5L-19 10L6 10Q6 9 7 8Q9 7 10 7Q12 7 13 8Q15 9 15 10Q15 12 13 13Q12 14 10 14L-19 14L-19 19L6 19Q6 18 7 17Q9 16 10 16Q12 16 13 17Q15 18 15 20Q15 22 13 23Q12 24 10 24L-19 24L-19 29L8 29Q12 29 15 27Q17 25 17 20M1-32L-31-32L-31-26L-13-26Q-13-27-12-28Q-10-29-9-29Q-7-29-6-28Q-5-27-5-25Q-5-24-6-23Q-7-22-9-22L-16-22L-16-18L-14-18Q-13-20-11-20Q-9-20-8-19Q-7-18-7-17Q-7-16-7-16Q-7-16-6-17Q-6-18-6-18L-4-21Q-2-24-1-27Q0-29 1-32M30-27Q30-28 30-30Q30-31 30-32L7-32L13-30Q12-29 11-27Q10-26 9-25L22-25Q23-28 27-28Q29-28 30-27M42 44Q42 46 40 47Q39 48 37 48Q34 48 29 47Q24 46 18 45Q13 43 8 41Q4 39 1 37L7 34L-11 34L-8 35Q-7 36-6 37Q-5 37-5 38Q-5 38-6 38Q-6 38-6 39Q-7 39-7 39Q-10 41-14 42Q-19 44-24 45Q-29 47-34 48Q-39 48-43 48Q-43 48-44 48Q-44 48-44 47Q-44 47-44 46Q-43 46-43 46Q-43 46-43 46Q-42 46-42 46L-41 45L-37 44Q-32 42-28 39Q-24 37-20 34L-31 34L-31 0L30 0L30 21Q30 25 28 28Q27 31 24 32Q20 33 16 33Q20 36 24 39Q28 41 32 43Q33 42 34 41Q35 40 37 40Q39 40 40 41Q42 43 42 44M3-37L45-37Q44-35 43-31Q41-28 39-26Q37-23 35-22Q34-21 33-21Q32-21 31-21Q31-22 30-23Q29-21 27-21L22-21L22-15Q23-16 24-16Q25-16 25-16Q26-17 27-17Q28-17 29-18Q30-18 31-19Q33-15 34-12Q35-9 37-6Q38-8 41-8Q42-8 43-7Q44-6 44-5Q44-3 43-2Q41-1 40-1Q36-1 33-3Q29-5 27-8Q24-11 22-14L22-11Q22-6 20-3Q18-1 13-1Q12-1 11-1Q9-2 7-3Q5-4 4-4Q3-5 3-6Q3-6 3-6Q4-6 4-6Q5-6 5-6Q6-6 7-6Q8-6 9-6Q10-6 10-7Q11-8 11-9L11-21L5-21Q4-20 2-18L6-17Q7-16 8-16Q9-16 11-15Q9-14 7-11Q5-9 2-7Q-1-5-3-3Q-6-2-8-2Q-9-2-9-2Q-10-2-10-2Q-10-3-9-3Q-9-3-9-3Q-6-6-4-10Q-1-14 0-18L-2-16Q-4-15-6-15Q-6-15-6-15Q-7-15-7-16Q-8-14-11-14L-16-14L-16-10Q-15-10-14-10Q-13-10-12-11Q-11-11-9-11Q-8-11-7-11Q-6-11-6-11Q-5-10-5-10Q-5-9-6-9Q-7-8-9-7L-11-6Q-15-5-19-4Q-22-3-26-3Q-30-2-34-2Q-37-1-41-1L-45-9Q-40-9-36-9Q-32-9-28-9L-28-14L-38-14L-38-18L-28-18L-28-22L-31-22L-31-21L-43-21L-43-37L-8-37Q-9-43-10-48L-8-48Q-7-48-5-48Q-3-48-1-48Q2-48 4-48Q6-48 6-48Q7-47 7-46Q7-45 7-44Q6-43 5-42Q5-40 4-39Q4-38 3-37"/>
+      </g>
+    </g>
+  </defs>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(.768 -.404 -.689 -.451 126.9 262.13)"/>
+    <use class="edge" href="#blank" transform="matrix(.768 -.404 -.689 -.451 126.9 260.91)"/>
+    <use class="edge" href="#blank" transform="matrix(.768 -.404 -.689 -.451 126.9 259.7)"/>
+    <use class="edge" href="#blank" transform="matrix(.768 -.404 -.689 -.451 126.9 258.49)"/>
+    <use href="#back" transform="matrix(.768 -.404 -.689 -.451 126.9 257.27)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.765 .427 .66 -.201 196.99 281.17)"/>
+    <use class="edge" href="#blank" transform="matrix(.765 .427 .66 -.201 197.29 279.83)"/>
+    <use class="edge" href="#blank" transform="matrix(.765 .427 .66 -.201 197.6 278.5)"/>
+    <use class="edge" href="#blank" transform="matrix(.765 .427 .66 -.201 197.91 277.17)"/>
+    <use href="#back" transform="matrix(.765 .427 .66 -.201 198.21 275.83)"/>
+    <use href="#blank" transform="matrix(.765 .427 .66 -.201 198.21 275.83)" fill="#05080d" opacity=".1"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.771 .404 -.686 -.455 113 303.72)"/>
+    <use class="edge" href="#blank" transform="matrix(-.771 .404 -.686 -.455 113 302.51)"/>
+    <use class="edge" href="#blank" transform="matrix(-.771 .404 -.686 -.455 113 301.3)"/>
+    <use class="edge" href="#blank" transform="matrix(-.771 .404 -.686 -.455 113 300.09)"/>
+    <use href="#front" transform="matrix(-.771 .404 -.686 -.455 113 298.88)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.955 .097 .386 .42 253.19 302.63)"/>
+    <use class="edge" href="#blank" transform="matrix(-.955 .097 .386 .42 253.29 301.26)"/>
+    <use class="edge" href="#blank" transform="matrix(-.955 .097 .386 .42 253.4 299.9)"/>
+    <use class="edge" href="#blank" transform="matrix(-.955 .097 .386 .42 253.51 298.54)"/>
+    <use href="#back" transform="matrix(-.955 .097 .386 .42 253.61 297.17)"/>
+    <use href="#blank" transform="matrix(-.955 .097 .386 .42 253.61 297.17)" fill="#05080d" opacity=".05"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-.581 .506 -.853 -.345 96.9 307.52)"/>
+    <use class="edge" href="#blank" transform="matrix(-.581 .506 -.853 -.345 96.9 306.31)"/>
+    <use class="edge" href="#blank" transform="matrix(-.581 .506 -.853 -.345 96.9 305.1)"/>
+    <use class="edge" href="#blank" transform="matrix(-.581 .506 -.853 -.345 96.9 303.89)"/>
+    <use href="#front" transform="matrix(-.581 .506 -.853 -.345 96.9 302.68)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.067 -.511 -1.03 .005 190.4 284.91)"/>
+    <use class="edge" href="#blank" transform="matrix(-.067 -.511 -1.03 .005 190.45 283.6)"/>
+    <use class="edge" href="#blank" transform="matrix(-.067 -.511 -1.03 .005 190.5 282.3)"/>
+    <use class="edge" href="#blank" transform="matrix(-.067 -.511 -1.03 .005 190.55 281)"/>
+    <use href="#back" transform="matrix(-.067 -.511 -1.03 .005 190.6 279.69)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.887 -.395 .521 -.546 160.55 312.97)"/>
+    <use class="edge" href="#blank" transform="matrix(-.887 -.395 .521 -.546 160.68 311.84)"/>
+    <use class="edge" href="#blank" transform="matrix(-.887 -.395 .521 -.546 160.8 310.7)"/>
+    <use class="edge" href="#blank" transform="matrix(-.887 -.395 .521 -.546 160.92 309.56)"/>
+    <use href="#front" transform="matrix(-.887 -.395 .521 -.546 161.05 308.43)"/>
+    <use href="#blank" transform="matrix(-.887 -.395 .521 -.546 161.05 308.43)" fill="#05080d" opacity=".02"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.702 .55 .728 -.295 170.89 308.69)"/>
+    <use class="edge" href="#blank" transform="matrix(.702 .55 .728 -.295 171.2 307.49)"/>
+    <use class="edge" href="#blank" transform="matrix(.702 .55 .728 -.295 171.5 306.3)"/>
+    <use class="edge" href="#blank" transform="matrix(.702 .55 .728 -.295 171.8 305.11)"/>
+    <use href="#back" transform="matrix(.702 .55 .728 -.295 172.11 303.91)"/>
+    <use href="#blank" transform="matrix(.702 .55 .728 -.295 172.11 303.91)" fill="#05080d" opacity=".07"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-1.029 -.083 -.01 .416 262.05 321.83)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.029 -.083 -.01 .416 262.17 320.47)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.029 -.083 -.01 .416 262.3 319.1)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.029 -.083 -.01 .416 262.43 317.73)"/>
+    <use href="#back" transform="matrix(-1.029 -.083 -.01 .416 262.55 316.37)"/>
+    <use href="#blank" transform="matrix(-1.029 -.083 -.01 .416 262.55 316.37)" fill="#05080d" opacity=".05"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.339 .556 -.975 .198 164.21 286.36)"/>
+    <use class="edge" href="#blank" transform="matrix(.339 .556 -.975 .198 164.21 285.13)"/>
+    <use class="edge" href="#blank" transform="matrix(.339 .556 -.975 .198 164.2 283.9)"/>
+    <use class="edge" href="#blank" transform="matrix(.339 .556 -.975 .198 164.19 282.67)"/>
+    <use href="#front" transform="matrix(.339 .556 -.975 .198 164.19 281.44)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.798 -.369 .655 .446 185.41 293.18)"/>
+    <use class="edge" href="#blank" transform="matrix(.798 -.369 .655 .446 185.4 291.94)"/>
+    <use class="edge" href="#blank" transform="matrix(.798 -.369 .655 .446 185.4 290.7)"/>
+    <use class="edge" href="#blank" transform="matrix(.798 -.369 .655 .446 185.4 289.46)"/>
+    <use href="#front" transform="matrix(.798 -.369 .655 .446 185.39 288.22)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.987 -.077 -.274 -.656 166.82 335.8)"/>
+    <use class="edge" href="#blank" transform="matrix(.987 -.077 -.274 -.656 167.01 334.65)"/>
+    <use class="edge" href="#blank" transform="matrix(.987 -.077 -.274 -.656 167.2 333.5)"/>
+    <use class="edge" href="#blank" transform="matrix(.987 -.077 -.274 -.656 167.39 332.35)"/>
+    <use href="#back" transform="matrix(.987 -.077 -.274 -.656 167.58 331.2)"/>
+    <use href="#blank" transform="matrix(.987 -.077 -.274 -.656 167.58 331.2)" fill="#05080d" opacity=".04"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-1.03 -.04 .025 .549 229.02 317.44)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.03 -.04 .025 .549 229.11 316.17)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.03 -.04 .025 .549 229.2 314.9)"/>
+    <use class="edge" href="#blank" transform="matrix(-1.03 -.04 .025 .549 229.29 313.63)"/>
+    <use href="#back" transform="matrix(-1.03 -.04 .025 .549 229.38 312.36)"/>
+    <use href="#blank" transform="matrix(-1.03 -.04 .025 .549 229.38 312.36)" fill="#05080d" opacity=".02"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.9 .258 -.505 -.467 177.69 309.57)"/>
+    <use class="edge" href="#blank" transform="matrix(-.9 .258 -.505 -.467 177.69 308.28)"/>
+    <use class="edge" href="#blank" transform="matrix(-.9 .258 -.505 -.467 177.7 307)"/>
+    <use class="edge" href="#blank" transform="matrix(-.9 .258 -.505 -.467 177.71 305.72)"/>
+    <use href="#front" transform="matrix(-.9 .258 -.505 -.467 177.71 304.43)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.745 .302 .704 .475 184.73 320.92)"/>
+    <use class="edge" href="#blank" transform="matrix(-.745 .302 .704 .475 184.92 319.66)"/>
+    <use class="edge" href="#blank" transform="matrix(-.745 .302 .704 .475 185.1 318.4)"/>
+    <use class="edge" href="#blank" transform="matrix(-.745 .302 .704 .475 185.28 317.14)"/>
+    <use href="#back" transform="matrix(-.745 .302 .704 .475 185.47 315.88)"/>
+    <use href="#blank" transform="matrix(-.745 .302 .704 .475 185.47 315.88)" fill="#05080d" opacity=".04"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(1.004 .23 .182 -.574 172.85 334.5)"/>
+    <use class="edge" href="#blank" transform="matrix(1.004 .23 .182 -.574 173.08 333.3)"/>
+    <use class="edge" href="#blank" transform="matrix(1.004 .23 .182 -.574 173.3 332.1)"/>
+    <use class="edge" href="#blank" transform="matrix(1.004 .23 .182 -.574 173.52 330.9)"/>
+    <use href="#back" transform="matrix(1.004 .23 .182 -.574 173.75 329.7)"/>
+    <use href="#blank" transform="matrix(1.004 .23 .182 -.574 173.75 329.7)" fill="#05080d" opacity=".05"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-.032 .585 1.016 .165 205.28 335.52)"/>
+    <use class="edge" href="#blank" transform="matrix(-.032 .585 1.016 .165 205.54 334.31)"/>
+    <use class="edge" href="#blank" transform="matrix(-.032 .585 1.016 .165 205.8 333.1)"/>
+    <use class="edge" href="#blank" transform="matrix(-.032 .585 1.016 .165 206.06 331.89)"/>
+    <use href="#back" transform="matrix(-.032 .585 1.016 .165 206.32 330.68)"/>
+    <use href="#blank" transform="matrix(-.032 .585 1.016 .165 206.32 330.68)" fill="#05080d" opacity=".06"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.129 -.809 -1.006 -.02 178.44 293.56)"/>
+    <use class="edge" href="#blank" transform="matrix(-.129 -.809 -1.006 -.02 178.72 292.63)"/>
+    <use class="edge" href="#blank" transform="matrix(-.129 -.809 -1.006 -.02 179 291.7)"/>
+    <use class="edge" href="#blank" transform="matrix(-.129 -.809 -1.006 -.02 179.28 290.77)"/>
+    <use href="#back" transform="matrix(-.129 -.809 -1.006 -.02 179.56 289.84)"/>
+    <use href="#blank" transform="matrix(-.129 -.809 -1.006 -.02 179.56 289.84)" fill="#05080d" opacity=".07"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(1.026 .07 -.117 .602 237.2 352.33)"/>
+    <use class="edge" href="#blank" transform="matrix(1.026 .07 -.117 .602 237.2 351.11)"/>
+    <use class="edge" href="#blank" transform="matrix(1.026 .07 -.117 .602 237.2 349.9)"/>
+    <use class="edge" href="#blank" transform="matrix(1.026 .07 -.117 .602 237.2 348.69)"/>
+    <use href="#front" transform="matrix(1.026 .07 -.117 .602 237.2 347.47)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.956 .388 .291 -.739 209.25 309.77)"/>
+    <use class="edge" href="#blank" transform="matrix(.956 .388 .291 -.739 209.63 308.88)"/>
+    <use class="edge" href="#blank" transform="matrix(.956 .388 .291 -.739 210 308)"/>
+    <use class="edge" href="#blank" transform="matrix(.956 .388 .291 -.739 210.37 307.12)"/>
+    <use href="#back" transform="matrix(.956 .388 .291 -.739 210.75 306.23)"/>
+    <use href="#blank" transform="matrix(.956 .388 .291 -.739 210.75 306.23)" fill="#05080d" opacity=".1"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-.585 .424 -.401 .653 120.88 334.27)"/>
+    <use class="edge" href="#blank" transform="matrix(-.585 .424 -.401 .653 119.79 333.29)"/>
+    <use class="edge" href="#blank" transform="matrix(-.585 .424 -.401 .653 118.7 332.3)"/>
+    <use class="edge" href="#blank" transform="matrix(-.585 .424 -.401 .653 117.61 331.31)"/>
+    <use href="#back" transform="matrix(-.585 .424 -.401 .653 116.52 330.33)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.904 .48 .289 -.735 272.32 349.58)"/>
+    <use class="edge" href="#blank" transform="matrix(.904 .48 .289 -.735 272.91 348.79)"/>
+    <use class="edge" href="#blank" transform="matrix(.904 .48 .289 -.735 273.5 348)"/>
+    <use class="edge" href="#blank" transform="matrix(.904 .48 .289 -.735 274.09 347.21)"/>
+    <use href="#back" transform="matrix(.904 .48 .289 -.735 274.68 346.42)"/>
+    <use href="#blank" transform="matrix(.904 .48 .289 -.735 274.68 346.42)" fill="#05080d" opacity=".18"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.096 .95 1 -.178 152.6 346.16)"/>
+    <use class="edge" href="#blank" transform="matrix(.096 .95 1 -.178 152.25 345.63)"/>
+    <use class="edge" href="#blank" transform="matrix(.096 .95 1 -.178 151.9 345.1)"/>
+    <use class="edge" href="#blank" transform="matrix(.096 .95 1 -.178 151.55 344.57)"/>
+    <use href="#back" transform="matrix(.096 .95 1 -.178 151.2 344.04)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.889 .513 -.331 .715 251.72 353.67)"/>
+    <use class="edge" href="#blank" transform="matrix(.889 .513 -.331 .715 252.31 352.88)"/>
+    <use class="edge" href="#blank" transform="matrix(.889 .513 -.331 .715 252.9 352.1)"/>
+    <use class="edge" href="#blank" transform="matrix(.889 .513 -.331 .715 253.49 351.32)"/>
+    <use href="#front" transform="matrix(.889 .513 -.331 .715 254.08 350.53)"/>
+    <use href="#blank" transform="matrix(.889 .513 -.331 .715 254.08 350.53)" fill="#05080d" opacity=".18"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(.797 .591 .643 -.611 219.51 361.9)"/>
+    <use class="edge" href="#blank" transform="matrix(.797 .591 .643 -.611 219.71 361.05)"/>
+    <use class="edge" href="#blank" transform="matrix(.797 .591 .643 -.611 219.9 360.2)"/>
+    <use class="edge" href="#blank" transform="matrix(.797 .591 .643 -.611 220.09 359.35)"/>
+    <use href="#back" transform="matrix(.797 .591 .643 -.611 220.29 358.5)"/>
+    <use href="#blank" transform="matrix(.797 .591 .643 -.611 220.29 358.5)" fill="#05080d" opacity=".06"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.84 .246 -.484 .834 135.93 363.92)"/>
+    <use class="edge" href="#blank" transform="matrix(.84 .246 -.484 .834 135.42 363.11)"/>
+    <use class="edge" href="#blank" transform="matrix(.84 .246 -.484 .834 134.9 362.3)"/>
+    <use class="edge" href="#blank" transform="matrix(.84 .246 -.484 .834 134.38 361.49)"/>
+    <use href="#front" transform="matrix(.84 .246 -.484 .834 133.87 360.68)"/>
+    <use href="#blank" transform="matrix(.84 .246 -.484 .834 133.87 360.68)" fill="#fff" opacity=".29"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.214 -.912 -1.001 .25 189.39 366.3)"/>
+    <use class="edge" href="#blank" transform="matrix(-.214 -.912 -1.001 .25 189.2 365.7)"/>
+    <use class="edge" href="#blank" transform="matrix(-.214 -.912 -1.001 .25 189 365.1)"/>
+    <use class="edge" href="#blank" transform="matrix(-.214 -.912 -1.001 .25 188.8 364.5)"/>
+    <use href="#back" transform="matrix(-.214 -.912 -1.001 .25 188.61 363.9)"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.207 .896 -1.008 -.147 193.82 381.73)"/>
+    <use class="edge" href="#blank" transform="matrix(-.207 .896 -1.008 -.147 193.71 381.01)"/>
+    <use class="edge" href="#blank" transform="matrix(-.207 .896 -1.008 -.147 193.6 380.3)"/>
+    <use class="edge" href="#blank" transform="matrix(-.207 .896 -1.008 -.147 193.49 379.59)"/>
+    <use href="#front" transform="matrix(-.207 .896 -1.008 -.147 193.38 378.87)"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(-.176 .918 .986 .046 232.72 63.36)"/>
+    <use class="edge" href="#blank" transform="matrix(-.176 .918 .986 .046 232.36 62.68)"/>
+    <use class="edge" href="#blank" transform="matrix(-.176 .918 .986 .046 232 62)"/>
+    <use class="edge" href="#blank" transform="matrix(-.176 .918 .986 .046 231.64 61.32)"/>
+    <use href="#back" transform="matrix(-.176 .918 .986 .046 231.28 60.64)"/>
+    <use href="#blank" transform="matrix(-.176 .918 .986 .046 231.28 60.64)" fill="#fff" opacity=".1"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(-.903 .319 .215 -.472 148.68 97.5)"/>
+    <use class="edge" href="#blank" transform="matrix(-.903 .319 .215 -.472 149.34 98.75)"/>
+    <use class="edge" href="#blank" transform="matrix(-.903 .319 .215 -.472 150 100)"/>
+    <use class="edge" href="#blank" transform="matrix(-.903 .319 .215 -.472 150.66 101.25)"/>
+    <use href="#front" transform="matrix(-.903 .319 .215 -.472 151.32 102.5)"/>
+    <use href="#blank" transform="matrix(-.903 .319 .215 -.472 151.32 102.5)" fill="#05080d" opacity=".3"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.372 .327 .412 .823 228.53 156.46)"/>
+    <use class="edge" href="#blank" transform="matrix(.372 .327 .412 .823 227.26 157.23)"/>
+    <use class="edge" href="#blank" transform="matrix(.372 .327 .412 .823 226 158)"/>
+    <use class="edge" href="#blank" transform="matrix(.372 .327 .412 .823 224.74 158.77)"/>
+    <use href="#front" transform="matrix(.372 .327 .412 .823 223.47 159.54)"/>
+    <use href="#blank" transform="matrix(.372 .327 .412 .823 223.47 159.54)" fill="#05080d" opacity=".3"/>
+  </g>
+  <g class="bronze">
+    <use class="outline" href="#blank" transform="matrix(.254 -.976 .451 -.093 137.4 191.06)"/>
+    <use class="edge" href="#blank" transform="matrix(.254 -.976 .451 -.093 138.7 191.53)"/>
+    <use class="edge" href="#blank" transform="matrix(.254 -.976 .451 -.093 140 192)"/>
+    <use class="edge" href="#blank" transform="matrix(.254 -.976 .451 -.093 141.3 192.47)"/>
+    <use href="#front" transform="matrix(.254 -.976 .451 -.093 142.6 192.94)"/>
+    <use href="#blank" transform="matrix(.254 -.976 .451 -.093 142.6 192.94)" fill="#05080d" opacity=".3"/>
+  </g>
+  <g>
+    <use class="outline" href="#blank" transform="matrix(.37 .749 .558 -.696 187.72 224.59)"/>
+    <use class="edge" href="#blank" transform="matrix(.37 .749 .558 -.696 188.86 224.79)"/>
+    <use class="edge" href="#blank" transform="matrix(.37 .749 .558 -.696 190 225)"/>
+    <use class="edge" href="#blank" transform="matrix(.37 .749 .558 -.696 191.14 225.21)"/>
+    <use href="#back" transform="matrix(.37 .749 .558 -.696 192.28 225.41)"/>
+    <use href="#blank" transform="matrix(.37 .749 .558 -.696 192.28 225.41)" fill="#05080d" opacity=".3"/>
+  </g>
+</svg>

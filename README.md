@@ -36,7 +36,9 @@ Inside `extension/`:
 npm run dev -w website
 ```
 
-Pushing website changes to `main` publishes them to GitHub Pages.
+The page uses the extension's own code for the rates, the kana and the list of sites. Its demo is the real lock screen: `src/demo/store.ts` stands in for the extension's background script, and `vite.config.ts` connects the two. Change something in the extension, and the website follows.
+
+Pushing changes to the website or to `extension/src` on `main` publishes it to GitHub Pages.
 
 ## License
 

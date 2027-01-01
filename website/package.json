@@ -10,12 +10,16 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/kaisei-tokumin": "^6.0.1",
+    "@fontsource/klee-one": "^6.0.1",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.1",
     "@solidjs/web": "^2.0.6",
     "solid-js": "^2.0.6"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

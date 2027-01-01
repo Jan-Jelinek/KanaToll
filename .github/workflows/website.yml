@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - website/**
+      - extension/src/**
       - package-lock.json
       - .github/workflows/website.yml
   workflow_dispatch:
@@ -30,7 +31,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci -w website
+      # Everything, because the website uses some of the extension's code.
+      - run: npm ci
       - run: npm run check -w website
       - run: npm run build -w website
       - uses: actions/configure-pages@v6

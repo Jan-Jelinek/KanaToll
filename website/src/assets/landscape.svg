@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1600 -500 3840 1100">
+  <!-- Drawn around the gate, which stands at 0,0 and is 640 wide. Its feet are at y=373. -->
+  <defs>
+    <radialGradient id="glow">
+      <stop offset=".28" stop-color="#ffe2b3" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#ffe2b3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="far" x2="0" y2="1">
+      <stop stop-color="#465c70"/><stop offset="1" stop-color="#2f4659"/>
+    </linearGradient>
+    <linearGradient id="near" x2="0" y2="1">
+      <stop stop-color="#2c4153"/><stop offset="1" stop-color="#1e3041"/>
+    </linearGradient>
+    <linearGradient id="ground" x2="0" y2="1">
+      <stop stop-color="#192736"/><stop offset=".85" stop-color="#0f131b"/>
+    </linearGradient>
+    <linearGradient id="road" gradientUnits="userSpaceOnUse" y1="373" y2="590" x2="0">
+      <stop stop-color="#8f7457" stop-opacity=".75"/><stop offset="1" stop-color="#8f7457" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="fog" filterUnits="userSpaceOnUse" x="-1600" y="200" width="3840" height="260">
+      <feGaussianBlur stdDeviation="60 11"/>
+    </filter>
+  </defs>
+  <g fill="#dfe8f2">
+    <circle cx="-1480" cy="-210" r="1.4"/><circle cx="-1330" cy="-60" r="1.1"/>
+    <circle cx="-1190" cy="-300" r="1.6"/><circle cx="-1040" cy="-120" r="1.1"/>
+    <circle cx="-905" cy="-250" r="1.3"/><circle cx="-770" cy="-30" r="1.1"/>
+    <circle cx="-600" cy="-205" r="1.6"/><circle cx="-520" cy="-320" r="1.1"/>
+    <circle cx="-330" cy="-140" r="1.3"/><circle cx="-290" cy="-230" r="1.1"/>
+    <circle cx="-150" cy="-60" r="1.5"/><circle cx="-60" cy="-170" r="1.1"/>
+    <circle cx="70" cy="-90" r="1.4"/><circle cx="190" cy="-210" r="1.1"/>
+    <circle cx="760" cy="-130" r="1.2"/><circle cx="860" cy="30" r="1.4"/>
+    <circle cx="1010" cy="-200" r="1.1"/><circle cx="1180" cy="-40" r="1.6"/>
+    <circle cx="1390" cy="-170" r="1.2"/><circle cx="1620" cy="-20" r="1.4"/>
+    <circle cx="1850" cy="-220" r="1.2"/><circle cx="2080" cy="-70" r="1.5"/>
+  </g>
+  <circle fill="url(#glow)" cx="566" cy="22" r="210"/>
+  <circle fill="#ffe2b3" cx="566" cy="22" r="62"/>
+  <path fill="url(#far)" d="M-1600 262-1420 196-1330 222-1160 140-1090 168-960 216-800 178-660 232
+    -520 190-400 236-270 176-196 206-60 150 40 214 200 170 330 210 520 150 640 196 760 122 840 160
+    960 208 1100 150 1210 186 1400 110 1500 150 1680 214 1860 146 2040 190 2240 130V420H-1600z"/>
+  <path fill="url(#near)" d="M-1600 318Q-1380 262-1180 300T-760 292-380 306-60 280 260 304 620 270
+    960 298 1320 262 1700 300 2240 268V420H-1600z"/>
+  <path filter="url(#fog)" fill="none" stroke="#b9cddb" stroke-opacity=".48" stroke-width="42"
+    d="M-1600 352Q-1000 338-500 352T400 350 1200 342 2240 350"/>
+  <path fill="url(#ground)" d="M-1600 376Q-1100 356-600 370T320 366 1200 368 2240 358V600H-1600z"/>
+  <path fill="url(#road)" d="M233 373H407Q450 460 640 600H0Q190 460 233 373z"/>
+  <g filter="url(#fog)" fill="#b9cddb" fill-opacity=".26">
+    <ellipse cx="-900" cy="376" rx="330" ry="12"/><ellipse cx="-170" cy="384" rx="190" ry="12"/>
+    <ellipse cx="800" cy="382" rx="210" ry="12"/><ellipse cx="1600" cy="374" rx="360" ry="12"/>
+  </g>
+</svg>
