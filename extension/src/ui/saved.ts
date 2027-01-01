@@ -18,6 +18,7 @@ export async function loadSaved(): Promise<Saved> {
     return value;
   };
   return {
+    agreed: signal('agreed'),
     settings: signal('settings'),
     day: signal('day'),
     cards: signal('cards'),

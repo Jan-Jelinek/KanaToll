@@ -7,7 +7,7 @@ export function Sites() {
       <div class="space-y-5 text-soft">
         <h2 class="text-[clamp(1.8rem,3.4vw,2.5rem)] text-ink">Put a gate where you lose time</h2>
         <p>
-          X is locked from the start. The others take one click, and you can type in the address of
+          X is on the list from the start. The others take one click, and you can type in the address of
           any other site.
         </p>
         <p>YouTube Shorts can be locked on its own, so regular videos stay open.</p>

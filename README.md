@@ -30,6 +30,12 @@ Inside `extension/`:
 - `src/ui` has the quiz and other shared interface code.
 - `tests` has the tests for the rules.
 
+Nothing gets locked or saved until someone agrees on the welcome screen, which is what the settings page shows first. If you change what the extension saves or looks at, update these together, because the stores compare them:
+
+- the welcome screen, `extension/src/entrypoints/options/Welcome.tsx`
+- the privacy policy, `website/privacy.html`
+- the answers for the store forms, [`docs/store-forms.md`](docs/store-forms.md)
+
 ## Website
 
 ```sh

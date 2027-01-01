@@ -21,6 +21,11 @@ async function study() {
   window.close();
 }
 
+async function openSettings() {
+  await browser.runtime.openOptionsPage();
+  window.close();
+}
+
 function Popup(props: { saved: Saved }) {
   const day = () => props.saved.day();
   return (
@@ -42,14 +47,26 @@ function Popup(props: { saved: Saved }) {
           </svg>
         </button>
       </header>
-      <p class="time">{clock(day().balanceMs)}</p>
-      <p>left to scroll</p>
-      <button class="primary" onClick={study}>
-        Add time
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 12h16m-6-6 6 6-6 6" />
-        </svg>
-      </button>
+      <Show
+        when={props.saved.agreed()}
+        fallback={
+          <>
+            <p class="waiting">Nothing is locked yet.</p>
+            <button class="primary" onClick={openSettings}>
+              Finish setting up
+            </button>
+          </>
+        }
+      >
+        <p class="time">{clock(day().balanceMs)}</p>
+        <p>left to scroll</p>
+        <button class="primary" onClick={study}>
+          Add time
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h16m-6-6 6 6-6 6" />
+          </svg>
+        </button>
+      </Show>
       <Show when={day().answered > 0}>
         <section>
           <h2>Today</h2>

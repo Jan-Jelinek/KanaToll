@@ -89,7 +89,13 @@ header > * {
 }
 
 .local {
+  color: inherit;
   font-size: 14px;
+  text-underline-offset: 3px;
+}
+
+.local:not(:hover) {
+  text-decoration: none;
 }
 
 h1 {
@@ -932,4 +938,38 @@ dt span {
   .switch::before {
     transition: none;
   }
+}
+
+/* Before you've agreed to anything, this is the whole page. */
+.welcome {
+  display: grid;
+  gap: 20px;
+  max-width: calc(2 * var(--edge) + 680px);
+  padding: 32px var(--edge) 0;
+}
+
+.welcome .lead {
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.welcome section {
+  gap: 4px;
+  margin: 0;
+}
+
+.welcome li {
+  min-height: 44px;
+  padding: 6px 0;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.answers button {
+  height: 44px;
+  margin: 0;
 }

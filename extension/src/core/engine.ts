@@ -64,6 +64,8 @@ export interface Day {
 }
 
 export interface State {
+  /** To what the welcome screen says about your data. Until then nothing gets locked or saved. */
+  agreed: boolean;
   settings: Settings;
   day: Day;
   cards: Record<string, CardRecord>;
@@ -99,6 +101,7 @@ const newDay = (now: number): Day => ({
 });
 
 export const initialState = (now: number): State => ({
+  agreed: false,
   settings: DEFAULT_SETTINGS,
   day: newDay(now),
   cards: {},

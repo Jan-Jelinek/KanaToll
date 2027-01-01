@@ -18,9 +18,13 @@ export default defineConfig({
       ? { optional_permissions: ['*://*/*'] }
       : { optional_host_permissions: ['*://*/*'] }),
     ...(browser === 'firefox' && {
+      // Mozilla doesn't allow saving anything from private windows, and we do save your time.
+      incognito: 'not_allowed',
       browser_specific_settings: {
         gecko: {
-          id: 'kana-toll@tinkering.local',
+          // Can't be changed any more once it's published.
+          id: 'extension@kanatoll.com',
+          // This is about what leaves the browser, and nothing does.
           data_collection_permissions: { required: ['none'] },
         },
       },

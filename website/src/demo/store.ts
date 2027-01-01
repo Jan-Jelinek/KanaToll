@@ -28,6 +28,7 @@ export function reset() {
 }
 
 export const saved: Saved = {
+  agreed: () => true,
   settings: () => current().settings,
   day: () => current().day,
   cards: () => current().cards,

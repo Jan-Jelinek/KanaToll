@@ -29,6 +29,7 @@ import { loadSaved, type Saved } from '@/ui/saved';
 import icon from '@/assets/icon.svg';
 import night from '@/assets/night-wide.svg';
 import gate from '@/assets/sekisho.svg';
+import { PRIVACY, Welcome } from './Welcome';
 
 await send('sync');
 const saved = await loadSaved();
@@ -806,23 +807,29 @@ function Options(props: { saved: Saved }) {
           <img src={icon} alt="" />
           Kana Toll
         </p>
-        <p class="local">✓ Saved locally</p>
-        <h1>Settings</h1>
-      </header>
-      <Tabs saved={props.saved} current={tab()} onSelect={select} />
-      <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab()}`}>
-        <Show when={tab()} keyed>
-          {(id) =>
-            id === 'configuration' ? (
-              <Configuration saved={props.saved} />
-            ) : id === 'sites' ? (
-              <Sites saved={props.saved} />
-            ) : (
-              <Charts saved={props.saved} script={id} />
-            )
-          }
+        <Show when={props.saved.agreed()} fallback={<h1>Welcome</h1>}>
+          <a class="local" href={PRIVACY} target="_blank">
+            ✓ Saved locally
+          </a>
+          <h1>Settings</h1>
         </Show>
-      </div>
+      </header>
+      <Show when={props.saved.agreed()} fallback={<Welcome />}>
+        <Tabs saved={props.saved} current={tab()} onSelect={select} />
+        <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab()}`}>
+          <Show when={tab()} keyed>
+            {(id) =>
+              id === 'configuration' ? (
+                <Configuration saved={props.saved} />
+              ) : id === 'sites' ? (
+                <Sites saved={props.saved} />
+              ) : (
+                <Charts saved={props.saved} script={id} />
+              )
+            }
+          </Show>
+        </div>
+      </Show>
     </>
   );
 }

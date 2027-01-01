@@ -1,7 +1,7 @@
 import { dropAccess, runLockOn } from '@/background/lock-script';
 import * as engine from '@/core/engine';
 import type { Request } from '@/core/messages';
-import { addSite, removeSite } from '@/core/sites';
+import { addSite, removeSite, type Site } from '@/core/sites';
 import { createSrs } from '@/core/srs';
 
 /** The only place that changes saved data, one request at a time, so tabs can't race each other. */
@@ -9,8 +9,15 @@ export default defineBackground(() => {
   const ready = Promise.all([load(), createSrs()]).then(([state, srs]) => ({ state, srs }));
   // Browsers forget registered scripts when the extension updates, so check on every start.
   let queue: Promise<unknown> = ready
-    .then(({ state }) => runLockOn(state.settings.sites))
+    .then(({ state }) => runLockOn(sitesToLock(state)))
     .catch((error) => console.error('Kana Toll:', error));
+
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
+    const { state } = await ready;
+    // The settings page is the welcome screen until you agree.
+    const isOurs = reason === 'install' || reason === 'update';
+    if (isOurs && !state.agreed) await browser.runtime.openOptionsPage();
+  });
 
   async function handle(request: Request) {
     const context = await ready;
@@ -21,6 +28,9 @@ export default defineBackground(() => {
 
     switch (request.type) {
       case 'sync':
+        break;
+      case 'agree':
+        state = { ...state, agreed: true };
         break;
       case 'beat':
         state = engine.beat(state, now, request.data.resume);
@@ -71,10 +81,10 @@ export default defineBackground(() => {
       }
     }
 
-    await save(before, state);
+    if (state.agreed) await save(before, state);
     context.state = state;
-    if (state.settings.sites !== before.settings.sites) {
-      await runLockOn(state.settings.sites);
+    if (sitesToLock(state) !== sitesToLock(before)) {
+      await runLockOn(sitesToLock(state));
       await dropAccess(before.settings.sites, state.settings.sites);
     }
     return response ?? { balanceMs: state.day.balanceMs };
@@ -90,6 +100,9 @@ export default defineBackground(() => {
     return true; // Keeps the channel open for the async response.
   });
 });
+
+const NONE: Site[] = [];
+const sitesToLock = ({ agreed, settings }: engine.State) => (agreed ? settings.sites : NONE);
 
 async function load(): Promise<engine.State> {
   const now = Date.now();

@@ -30,7 +30,7 @@ export default defineContentScript({
     let isByChoice = false;
     let wasSpending = false;
     let graceEndsAt: number | null = null;
-    let host: HTMLElement | undefined;
+    let shadow: ShadowRoot | undefined;
     const [locked, setLocked] = createSignal(false);
     const [finishing, setFinishing] = createSignal(false);
     const [skipping, setSkipping] = createSignal(false);
@@ -39,7 +39,7 @@ export default defineContentScript({
     guardPage(
       ctx,
       () => isLocked,
-      () => host,
+      () => shadow,
     );
 
     const saved = await loadSaved();
@@ -132,6 +132,8 @@ export default defineContentScript({
 
     const ui = await createShadowRootUi(ctx, {
       name: 'kana-toll',
+      // So the website can't read your time or your answers.
+      mode: 'closed',
       position: 'inline',
       anchor: 'html',
       append: 'last',
@@ -181,10 +183,10 @@ export default defineContentScript({
     // A newer copy of this script may have started while this one was loading. It takes over.
     if (ctx.isInvalid) return;
     ui.mount();
-    host = ui.shadowHost;
+    shadow = ui.shadow;
     // The quiz handles its own keys. Without this, typing "n" would also open a new post on Twitter.
     for (const type of ['keydown', 'keypress', 'keyup'] as const) {
-      host.addEventListener(type, (event) => event.stopPropagation());
+      ui.shadowHost.addEventListener(type, (event) => event.stopPropagation());
     }
 
     updatePlace();
@@ -241,9 +243,10 @@ function isWriting(): boolean {
 function guardPage(
   ctx: InstanceType<typeof ContentScriptContext>,
   isBlocking: () => boolean,
-  getHost: () => HTMLElement | undefined,
+  getShadow: () => ShadowRoot | undefined,
 ) {
-  const onQuiz = (event: Event) => event.target === getHost();
+  const isHost = (target: EventTarget | null) => !!target && target === getShadow()?.host;
+  const onQuiz = (event: Event) => isHost(event.target);
   const listen = (types: string[], handler: (event: any) => void) => {
     for (const type of types) {
       ctx.addEventListener(window, type as 'keydown', (event) => isBlocking() && handler(event), {
@@ -262,14 +265,14 @@ function guardPage(
     }
   });
   listen(['wheel', 'touchmove'], (event: Event) => {
-    const overlay = getHost()?.shadowRoot?.querySelector('.overlay');
+    const overlay = getShadow()?.querySelector('.overlay');
     const canScroll = overlay && overlay.scrollHeight > overlay.clientHeight;
     if (!onQuiz(event) || !canScroll) event.preventDefault();
     event.stopImmediatePropagation();
   });
   // An open dialog on the page can pull focus back to itself, which would make the quiz untypable.
   listen(['focus', 'focusin', 'blur', 'focusout'], (event: FocusEvent) => {
-    if (onQuiz(event) || event.relatedTarget === getHost()) event.stopImmediatePropagation();
+    if (onQuiz(event) || isHost(event.relatedTarget)) event.stopImmediatePropagation();
   });
   listen(['play'], (event: Event) => {
     if (event.target instanceof HTMLMediaElement) event.target.pause();

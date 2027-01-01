@@ -86,6 +86,10 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 
+.waiting {
+  margin-top: 14px;
+}
+
 .primary {
   display: flex;
   align-items: center;

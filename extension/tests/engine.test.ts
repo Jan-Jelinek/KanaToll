@@ -123,6 +123,11 @@ describe('settings saved by an older version', () => {
     expect(restore({ mode: 'choice' }).settings).toMatchObject(CHOICE);
     expect(restore({ mode: 'mixed' }).settings).toMatchObject({ choiceCount: 5, typedCount: 5 });
   });
+  it('only starts after you agreed', () => {
+    expect(E.initialState(NOON).agreed).toBe(false);
+    expect(restore({}).agreed).toBe(false);
+    expect(E.restore({ agreed: true }, NOON).agreed).toBe(true);
+  });
   it('turns whole columns into their characters', () => {
     const { settings } = restore({ rows: ['hiragana-ya-basic', 'gone', 'katakana-words'] });
     expect(settings.kana).toEqual(kanaIn(['hiragana-ya-basic', 'katakana-words']));

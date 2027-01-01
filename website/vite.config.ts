@@ -17,5 +17,8 @@ export default defineConfig({
     ].map(({ find, replacement }) => ({ find: new RegExp(`^${find}(?=/|$)`), replacement })),
   },
   // Leaves light-dark() alone, so the demo can be dark whatever the visitor's own theme is.
-  build: { cssTarget: ['chrome123', 'firefox120', 'safari17.5'] },
+  build: {
+    cssTarget: ['chrome123', 'firefox120', 'safari17.5'],
+    rolldownOptions: { input: [path('index.html'), path('privacy.html')] },
+  },
 });

@@ -37,7 +37,10 @@ export function App() {
           <a class="underline underline-offset-4 hover:text-ink" href={`${REPO}/blob/main/LICENSE`}>
             GNU General Public License v3.0
           </a>
-          .
+          .{' '}
+          <a class="underline underline-offset-4 hover:text-ink" href="./privacy">
+            Privacy policy
+          </a>
         </p>
       </footer>
     </>

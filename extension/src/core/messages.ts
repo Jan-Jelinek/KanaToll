@@ -3,6 +3,8 @@ import type { Settings } from './settings';
 
 /** Everything the pages can ask of the background script: [request, response]. */
 export interface Messages {
+  /** The answer on the welcome screen. Everything starts with this. */
+  agree: [undefined, undefined];
   sync: [undefined, { balanceMs: number }];
   beat: [{ resume: boolean }, { balanceMs: number }];
   /** No round when there is nothing to ask. */
