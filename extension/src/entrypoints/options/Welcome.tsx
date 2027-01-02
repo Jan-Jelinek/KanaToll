@@ -18,8 +18,8 @@ export function Welcome() {
   return (
     <div class="welcome">
       <p class="lead">
-        Kana Toll locks the sites you choose until you earn time by answering Japanese questions. X
-        / Twitter is the first one on the list, and you can change that in a moment.
+        Kana Toll locks the sites you choose until you earn time by answering Japanese questions.
+        You pick them in the next step.
       </p>
       <p>For that it uses a little information, and all of it stays in this browser.</p>
       <section>
@@ -45,7 +45,7 @@ export function Welcome() {
       </p>
       <div class="answers">
         <button class="primary" onClick={() => send('agree')}>
-          Agree and start
+          Agree and choose sites
         </button>
         <button class="secondary" onClick={remove}>
           No thanks, remove it

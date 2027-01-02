@@ -12,8 +12,7 @@ export default defineConfig({
     name: 'Kana Toll',
     description: 'Earn your scrolling time by answering Japanese kana questions.',
     permissions: ['storage', 'scripting'],
-    // On by default. Every other site is requested when it gets added in the settings.
-    host_permissions: ['*://*.x.com/*', '*://*.twitter.com/*'],
+    // No access to any site at first. Each one is requested when it gets added in the settings.
     ...(browser === 'firefox'
       ? { optional_permissions: ['*://*/*'] }
       : { optional_host_permissions: ['*://*/*'] }),

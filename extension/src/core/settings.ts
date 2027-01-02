@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   order: 'choiceFirst',
   sameKana: true,
   scoring: PRESETS.regular,
-  sites: [{ id: 'x.com' }],
+  sites: [],
   dailySkip: true,
   skipAnimations: false,
   showAccuracy: false,

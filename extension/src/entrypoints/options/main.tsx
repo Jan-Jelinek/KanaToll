@@ -331,8 +331,8 @@ function Sites(props: { saved: Saved }) {
   return (
     <>
       <p>
-        These sites stay locked until you earn time, and they all share the same minutes. Your
-        browser asks for access the first time you add one.
+        Pick the sites to lock. They stay locked until you earn time, and they all share the same
+        minutes. Your browser asks for access when you add one.
       </p>
       <div class="sites">
         <section>
@@ -788,7 +788,9 @@ function Configuration(props: { saved: Saved }) {
 function Options(props: { saved: Saved }) {
   // The tab lives in the address, so reloading keeps your place.
   const fromHash = OPEN_TABS.find((id) => `#${id}` === location.hash);
-  const [tab, setTab] = createSignal<TabId>(fromHash ?? 'hiragana');
+  // Without any sites nothing happens, so that's where to start.
+  const first = props.saved.settings().sites.length === 0 ? 'sites' : 'hiragana';
+  const [tab, setTab] = createSignal<TabId>(fromHash ?? first);
   function select(id: TabId) {
     setTab(id);
     history.replaceState(null, '', `#${id}`);

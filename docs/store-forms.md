@@ -24,9 +24,9 @@ Ready to paste into the Chrome Web Store dashboard and Microsoft Partner Center,
 
 > Shows the lock screen on exactly the sites the user put on their list. The list can change at any time, so the lock screen's script is registered while the extension runs instead of in the manifest. The script is part of the package.
 
-**Host permissions: x.com and twitter.com, and optional access to other sites**
+**Host permissions: optional access to any site**
 
-> The lock screen and the timer appear on top of the sites the user wants to limit, so the extension needs access to those sites. YouTube Shorts can be locked on its own, which needs access to all of YouTube, because Shorts open without a new page load. X / Twitter is on the list by default. Access to any other site is optional: it is requested for that one site when the user adds it, and given back when they remove it. The optional pattern is broad because users can type in any site. On a locked site, the extension checks the page's address to know whether that page should be locked, and whether a text box is empty so a half-written post isn't interrupted. Neither is saved or sent anywhere.
+> The lock screen and the timer appear on top of the sites the user wants to limit, so the extension needs access to those sites. YouTube Shorts can be locked on its own, which needs access to all of YouTube, because Shorts open without a new page load. It has no access to any site after installing. Access is requested for one site at a time, when the user adds it to their list, and given back when they remove it. The optional pattern is broad because users can type in any site. On a locked site, the extension checks the page's address to know whether that page should be locked, and whether a text box is empty so a half-written post isn't interrupted. Neither is saved or sent anywhere.
 
 ### Remote code
 
@@ -60,7 +60,7 @@ Google wants this in the description as well, and not only in the privacy policy
 
 ## Notes for the reviewers
 
-> No account is needed. After installing, a welcome screen opens. Click "Agree and start", then open https://x.com. The lock screen appears there. Click "Start round" and answer the questions to unlock the site for some minutes, or click "Use free 15 min skip". Other sites can be added under Settings > Sites.
+> No account is needed. After installing, a welcome screen opens. Click "Agree and choose sites", tick "X / Twitter" and allow access, then open https://x.com. The lock screen appears there. Click "Start round" and answer the questions to unlock the site for some minutes, or click "Use free 15 min skip". Other sites can be added under Settings > Sites.
 
 ## Firefox
 

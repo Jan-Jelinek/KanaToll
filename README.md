@@ -1,6 +1,6 @@
 # Kana Toll
 
-A browser extension that makes you earn your scrolling time by answering Japanese kana questions. It locks Twitter/X by default, and you can add any other site in the settings.
+A browser extension that makes you earn your scrolling time by answering Japanese kana questions. You pick which sites it locks.
 
 - [`extension/`](extension) is the extension for Chrome and Firefox, built with WXT.
 - [`website/`](website) is the page that shows it off, built with Vite and Tailwind CSS.
@@ -30,7 +30,7 @@ Inside `extension/`:
 - `src/ui` has the quiz and other shared interface code.
 - `tests` has the tests for the rules.
 
-Nothing gets locked or saved until someone agrees on the welcome screen, which is what the settings page shows first. If you change what the extension saves or looks at, update these together, because the stores compare them:
+Nothing gets saved until someone agrees on the welcome screen, which is what the settings page shows first, and nothing gets locked until they pick a site. If you change what the extension saves or looks at, update these together, because the stores compare them:
 
 - the welcome screen, `extension/src/entrypoints/options/Welcome.tsx`
 - the privacy policy, `website/privacy.html`

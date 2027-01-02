@@ -17,7 +17,6 @@ async function study() {
   const opened = await browser.tabs.sendMessage(tab?.id ?? -1, { type: OPEN_QUIZ }).catch(() => false);
   const [site] = saved.settings().sites;
   if (!opened && site) await browser.tabs.create({ url: `https://${site.id}` });
-  else if (!opened) await browser.runtime.openOptionsPage();
   window.close();
 }
 
@@ -48,12 +47,12 @@ function Popup(props: { saved: Saved }) {
         </button>
       </header>
       <Show
-        when={props.saved.agreed()}
+        when={props.saved.agreed() && props.saved.settings().sites.length > 0}
         fallback={
           <>
             <p class="waiting">Nothing is locked yet.</p>
             <button class="primary" onClick={openSettings}>
-              Finish setting up
+              {props.saved.agreed() ? 'Choose sites' : 'Finish setting up'}
             </button>
           </>
         }

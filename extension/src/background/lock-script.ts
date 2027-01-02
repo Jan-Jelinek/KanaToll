@@ -33,7 +33,7 @@ async function startInTab(tabId: number) {
 /** Gives back access to sites that are no longer on the list. */
 export async function dropAccess(before: Site[], after: Site[]) {
   for (const origin of unusedOrigins(before, after)) {
-    // Twitter access is built in, and browsers refuse to remove that.
+    // If that fails, all we have left is access we don't use.
     await browser.permissions.remove({ origins: [origin] }).catch(() => {});
   }
 }
